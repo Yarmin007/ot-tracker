@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { DAY_KEYS, baseMinutesFor, baseUsedBefore, durationWords, findOverlap, isFriday, isSaturday, parseDateOnly, shortTime, slipBreakdown, type SlipTimes } from '@/lib/ot';
 import type { SlipActionResult } from '@/app/[locale]/(app)/dashboard/actions';
 import { useDurationWords } from '@/components/Duration';
+import { DateField, TimeField } from '@/components/DateTimeFields';
 
 export type EditableSlip = {
   id: string;
@@ -102,13 +103,18 @@ export function SlipForm({
     setStart(c);
     if (length > 0) setEnd(toClock(toMinutes(c) + length));
   };
-  const lengthLabel = (m: number) => t('plusHours', { h: m % 60 ? `${Math.floor(m / 60)}½` : String(m / 60) });
+  // \u2066…\u2069 keeps "1½" in that order inside Dhivehi (right-to-left) text.
+  const lengthLabel = (m: number) => t('plusHours', { h: m % 60 ? `\u2066${Math.floor(m / 60)}½\u2069` : String(m / 60) });
 
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date);
   const friday = validDate && isFriday(date);
   const holiday = friday || holidayOn;
   const today = daysAgo(0);
-  const yesterday = daysAgo(1);
+  // Quick date buttons: today and the 3 days before it.
+  const quickDates = [0, 1, 2, 3].map((n) => {
+    const d = daysAgo(n);
+    return { date: d, label: n === 0 ? t('today') : n === 1 ? t('yesterday') : t(`days.${DAY_KEYS[parseDateOnly(d).weekday]}`) };
+  });
   const b = start && end && start !== end
     ? slipBreakdown(
         { date: validDate ? date : '2000-01-03', start_time: start, end_time: end, is_holiday: holiday },
@@ -126,6 +132,14 @@ export function SlipForm({
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
+    if (!validDate || date > today) {
+      setError(t('invalidDate'));
+      return;
+    }
+    if (!start || !end) {
+      setError(t('invalidTime'));
+      return;
+    }
     if (start === end) {
       setError(t('invalidTimes'));
       return;
@@ -175,22 +189,15 @@ export function SlipForm({
         {/* Date */}
         <section>
           <label htmlFor="slip-date" className={fieldLabel}>{t('date')}</label>
-          <div className="flex flex-wrap items-center gap-2 mb-2">
-            <button type="button" className={chip(date === today)} onClick={() => setDate(today)}>{t('today')}</button>
-            <button type="button" className={chip(date === yesterday)} onClick={() => setDate(yesterday)}>{t('yesterday')}</button>
+          <div className="grid grid-cols-4 gap-1.5 mb-2">
+            {quickDates.map((q) => (
+              <button key={q.date} type="button" className={`${chip(date === q.date).replace('px-3.5', 'px-1')} truncate`} onClick={() => setDate(q.date)}>
+                {q.label}
+              </button>
+            ))}
           </div>
           <div className="flex items-center gap-3">
-            <input
-              id="slip-date"
-              type="date"
-              name="date"
-              required
-              value={date}
-              max={today}
-              onChange={(e) => setDate(e.target.value)}
-              suppressHydrationWarning
-              className={`${inputBase} px-3 py-3 text-base flex-1 min-w-0`}
-            />
+            <DateField id="slip-date" name="date" value={date} max={today} pickLabel={t('pickDate')} onChange={setDate} />
             {validDate && (
               <span className={`shrink-0 text-sm font-bold px-3 py-1.5 rounded-full ${holiday ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-700'}`}>
                 {t(`days.${DAY_KEYS[parseDateOnly(date).weekday]}`)}
@@ -205,14 +212,12 @@ export function SlipForm({
           <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
             <div>
               <label htmlFor="slip-start" className="block text-xs font-semibold text-gray-500 mb-1">{t('startTime')}</label>
-              <input id="slip-start" type="time" name="start_time" required value={start} onChange={(e) => setStart(e.target.value)} dir="ltr"
-                className={`${inputBase} px-2 py-3 text-xl font-bold text-center tabular-nums`} />
+              <TimeField id="slip-start" name="start_time" value={start} pickLabel={t('pickTime')} onChange={setStart} />
             </div>
             <span className="pb-3.5 text-gray-400 font-bold rtl:-scale-x-100" aria-hidden="true">→</span>
             <div>
               <label htmlFor="slip-end" className="block text-xs font-semibold text-gray-500 mb-1">{t('endTime')}</label>
-              <input id="slip-end" type="time" name="end_time" required value={end} onChange={(e) => setEnd(e.target.value)} dir="ltr"
-                className={`${inputBase} px-2 py-3 text-xl font-bold text-center tabular-nums`} />
+              <TimeField id="slip-end" name="end_time" value={end} pickLabel={t('pickTime')} onChange={setEnd} />
             </div>
           </div>
 
@@ -267,8 +272,10 @@ export function SlipForm({
                         <span className="block text-xs font-medium text-gray-500">{holiday ? t('holidaysTotal') : t('workingDaysTotal')}</span>
                       </span>
                     </span>
-                    <span dir="ltr" className="tabular-nums whitespace-nowrap">
-                      {b.ot.start} – {b.ot.end} <span className={holiday ? 'text-amber-700' : 'text-[#991525]'}>({durationWords(b.otMinutes, words)})</span>
+                    {/* Times left to right, the length in the page's own direction (Dhivehi: right to left). */}
+                    <span className="text-end">
+                      <span dir="ltr" className="tabular-nums whitespace-nowrap">{b.ot.start} – {b.ot.end}</span>
+                      <span className={`block whitespace-nowrap ${holiday ? 'text-amber-700' : 'text-[#991525]'}`}>{durationWords(b.otMinutes, words)}</span>
                     </span>
                   </div>
                 ) : (

@@ -1,8 +1,9 @@
 "use client";
 
 import { InstallApp } from '@/components/InstallApp';
-import { PdfDownloadButton } from '@/components/PdfDownloadButton';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { markSheetOpenedFromApp } from '@/lib/sheetNav';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { DeleteFailedModal, DeleteSlipButton } from '@/components/DeleteSubmitButton';
@@ -40,6 +41,10 @@ const UNDO_MS = 5000;
 
 const closeIcon = (
   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+);
+
+const eyeIcon = (
+  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
 );
 
 /** "HH:MM" -> ["HH", "MM"], or blanks. */
@@ -226,6 +231,10 @@ export function DashboardClient({
 
   const th = "border-b border-e border-gray-200";
   const td = "border-e border-gray-100 px-1 py-3";
+  // Each hours / minutes pair in the order of the printed sheet: in Dhivehi
+  // (right to left) the minutes come first, so hours sit on their left.
+  const hm = (hours: React.ReactNode, minutes: React.ReactNode) =>
+    locale === 'dv' ? <>{minutes}{hours}</> : <>{hours}{minutes}</>;
   const cell = (value: string, className = '') => (
     <td className={`${td} ${value ? className : 'text-gray-300'}`}>{value || '-'}</td>
   );
@@ -240,9 +249,9 @@ export function DashboardClient({
             </span>
             <span className="font-bold text-gray-900">{tr('banner')}</span>
           </span>
-          <a href={`/${locale}/sheet?period=${currentPeriodId}`} className="shrink-0 text-center px-4 py-2.5 rounded-xl bg-[#991525] text-white text-sm font-bold hover:bg-[#7a111e]">
+          <Link href={`/${locale}/sheet?period=${currentPeriodId}`} onClick={markSheetOpenedFromApp} className="shrink-0 text-center px-4 py-2.5 rounded-xl bg-[#991525] text-white text-sm font-bold hover:bg-[#7a111e]">
             {tr('bannerAction')}
-          </a>
+          </Link>
         </div>
       )}
 
@@ -252,9 +261,9 @@ export function DashboardClient({
             <span className="text-lg font-extrabold">{daysToSubmit}</span>
           </span>
           <span className="flex-1 font-bold text-amber-900">{tr('daysLeft', { count: daysToSubmit })}</span>
-          <a href={`/${locale}/sheet?period=${currentPeriodId}`} className="shrink-0 px-3.5 py-2 rounded-xl bg-white border border-amber-200 text-amber-900 text-sm font-bold hover:bg-amber-100">
+          <Link href={`/${locale}/sheet?period=${currentPeriodId}`} onClick={markSheetOpenedFromApp} className="shrink-0 px-3.5 py-2 rounded-xl bg-white border border-amber-200 text-amber-900 text-sm font-bold hover:bg-amber-100">
             {tr('bannerAction')}
-          </a>
+          </Link>
         </div>
       )}
 
@@ -271,85 +280,71 @@ export function DashboardClient({
         </div>
       )}
 
-      {/* Overview */}
-      <section className="print:hidden bg-white rounded-2xl shadow-sm border border-gray-200 mb-6 overflow-hidden">
-        {/* Period switcher */}
-        <div className="flex items-center gap-2 p-3 sm:p-4 border-b border-gray-100 bg-gray-50/60">
-          <button type="button" onClick={() => setParams({ period: shiftPeriod(-1) })} aria-label={t('prevPeriod')}
-            className="shrink-0 w-10 h-10 rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 flex items-center justify-center cursor-pointer">
-            <svg className="w-5 h-5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-          </button>
-          <div className="flex-1 min-w-0">
-            <PeriodSelect
-              periods={periods.map((id) => ({ id, label: periodLabel(id) }))}
-              value={activePeriodId}
-              label={t('selectPeriod')}
-              onChange={(id) => setParams({ period: id })}
-            />
-          </div>
-          <button type="button" onClick={() => setParams({ period: shiftPeriod(1) })} aria-label={t('nextPeriod')}
-            className="shrink-0 w-10 h-10 rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 flex items-center justify-center cursor-pointer">
-            <svg className="w-5 h-5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-          </button>
+      {/* Period */}
+      <section className="print:hidden bg-white rounded-2xl shadow-sm border border-gray-200 mb-4 p-3 sm:p-4 flex items-center gap-2">
+        <button type="button" onClick={() => setParams({ period: shiftPeriod(-1) })} aria-label={t('prevPeriod')}
+          className="shrink-0 w-10 h-10 rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 flex items-center justify-center cursor-pointer">
+          <svg className="w-5 h-5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+        </button>
+        <div className="flex-1 min-w-0">
+          <PeriodSelect
+            periods={periods.map((id) => ({ id, label: periodLabel(id) }))}
+            value={activePeriodId}
+            label={t('selectPeriod')}
+            onChange={(id) => setParams({ period: id })}
+          />
         </div>
+        <button type="button" onClick={() => setParams({ period: shiftPeriod(1) })} aria-label={t('nextPeriod')}
+          className="shrink-0 w-10 h-10 rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 flex items-center justify-center cursor-pointer">
+          <svg className="w-5 h-5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+        </button>
+      </section>
 
-        <div className="p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          {/* Totals */}
-          <div className="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-10">
-            <div>
-              <p className="text-gray-500 text-sm font-semibold mb-1 whitespace-nowrap">{t('claimedHours')}</p>
-              <p className="text-5xl font-extrabold text-[#991525] leading-none"><Duration minutes={totals.total} unitClass="text-3xl" /></p>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-xl bg-gray-50 border border-gray-100 px-3 py-2">
-                <p className="text-[11px] font-semibold text-gray-500 whitespace-nowrap">{t('workingDaysTotal')}</p>
-                <p className="text-xl font-extrabold text-gray-900"><Duration minutes={totals.working} unitClass="text-base" /></p>
-              </div>
-              <div className="rounded-xl bg-amber-50 border border-amber-100 px-3 py-2">
-                <p className="text-[11px] font-semibold text-amber-700 whitespace-nowrap">{t('holidaysTotal')}</p>
-                <p className="text-xl font-extrabold text-amber-800"><Duration minutes={totals.holiday} unitClass="text-base" /></p>
-              </div>
-            </div>
+      {/* Totals */}
+      <section className="print:hidden bg-white rounded-2xl shadow-sm border border-gray-200 mb-4 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-10">
+        <div>
+          <p className="text-gray-500 text-sm font-semibold mb-1 whitespace-nowrap">{t('claimedHours')}</p>
+          <p className="text-5xl font-extrabold text-[#991525] leading-none"><Duration minutes={totals.total} unitClass="text-3xl" /></p>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-xl bg-gray-50 border border-gray-100 px-3 py-2">
+            <p className="text-[11px] font-semibold text-gray-500 whitespace-nowrap">{t('workingDaysTotal')}</p>
+            <p className="text-xl font-extrabold text-gray-900"><Duration minutes={totals.working} unitClass="text-base" /></p>
           </div>
-
-          {/* Actions */}
-          <div className="grid grid-cols-2 md:flex gap-3">
-            <button
-              type="button"
-              onClick={() => openModal({ modal: 'add', editId: null })}
-              className="hidden md:flex items-center justify-center bg-gray-900 text-white px-5 py-3 rounded-xl text-base font-bold hover:bg-black transition-colors shadow-sm gap-2 cursor-pointer"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-              {t('addTitle')}
-            </button>
-            {hasSheet ? (
-              <a
-                href={`/${locale}/sheet?period=${activePeriodId}`}
-                className="flex items-center justify-center bg-white border border-gray-200 text-gray-700 px-4 py-3 rounded-xl text-sm sm:text-base font-bold hover:bg-gray-50 transition-colors shadow-sm"
-              >
-                {t('sheetPreview')}
-              </a>
-            ) : (
-              <span aria-disabled="true" className="flex items-center justify-center bg-white border border-gray-200 text-gray-300 px-4 py-3 rounded-xl text-sm sm:text-base font-bold cursor-not-allowed">
-                {t('sheetPreview')}
-              </span>
-            )}
-            {hasSheet ? (
-              <PdfDownloadButton
-                periodId={activePeriodId}
-                className="flex items-center justify-center bg-[#991525] text-white px-4 py-3 rounded-xl text-sm sm:text-base font-bold hover:bg-[#7a111e] transition-colors shadow-sm gap-2 whitespace-nowrap"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-                {t('export')}
-              </PdfDownloadButton>
-            ) : (
-              <span aria-disabled="true" className="flex items-center justify-center bg-gray-100 text-gray-400 px-4 py-3 rounded-xl text-sm sm:text-base font-bold cursor-not-allowed">
-                {t('export')}
-              </span>
-            )}
+          <div className="rounded-xl bg-amber-50 border border-amber-100 px-3 py-2">
+            <p className="text-[11px] font-semibold text-amber-700 whitespace-nowrap">{t('holidaysTotal')}</p>
+            <p className="text-xl font-extrabold text-amber-800"><Duration minutes={totals.holiday} unitClass="text-base" /></p>
           </div>
         </div>
       </section>
+
+      {/* View the sheet (Download / Print are inside the viewer). On the
+          reading end: left in Dhivehi, right in English. Computers also get Add. */}
+      <div className="print:hidden mb-6 flex items-center justify-end gap-3">
+        <button
+          type="button"
+          onClick={() => openModal({ modal: 'add', editId: null })}
+          className="hidden md:flex me-auto items-center justify-center bg-gray-900 text-white px-5 py-3 rounded-xl text-base font-bold hover:bg-black transition-colors shadow-sm gap-2 cursor-pointer"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+          {t('addTitle')}
+        </button>
+        {hasSheet ? (
+          <Link
+            href={`/${locale}/sheet?period=${activePeriodId}`}
+            onClick={markSheetOpenedFromApp}
+            className="flex items-center justify-center gap-2 bg-[#991525] text-white px-5 py-3 rounded-xl text-base font-bold hover:bg-[#7a111e] transition-colors shadow-sm whitespace-nowrap"
+          >
+            {eyeIcon}
+            {t('viewSheet')}
+          </Link>
+        ) : (
+          <span aria-disabled="true" className="flex items-center justify-center gap-2 bg-gray-100 text-gray-400 px-5 py-3 rounded-xl text-base font-bold cursor-not-allowed whitespace-nowrap">
+            {eyeIcon}
+            {t('viewSheet')}
+          </span>
+        )}
+      </div>
 
       {/* Phone: slips as cards */}
       <section className="print:hidden lg:hidden mb-6">
@@ -454,10 +449,10 @@ export function DashboardClient({
                   <th colSpan={2} className={`${th} px-2 py-1.5 bg-[#991525]/5`}>{t('holidays')}</th>
                 </tr>
                 <tr className="text-xs text-gray-400 bg-white">
-                  {Array.from({ length: 7 }).flatMap((_, i) => [
+                  {Array.from({ length: 7 }).map((_, i) => <Fragment key={i}>{hm(
                     <th key={`h${i}`} className={`border-b-2 border-e border-gray-200 px-1 py-1.5 ${i === 2 ? 'bg-gray-50' : ''}`}>{t('h')}</th>,
                     <th key={`m${i}`} className={`border-b-2 border-e border-gray-200 px-1 py-1.5 ${i === 2 ? 'bg-gray-50' : ''}`}>{t('m')}</th>,
-                  ])}
+                  )}</Fragment>)}
                 </tr>
               </thead>
 
@@ -486,24 +481,17 @@ export function DashboardClient({
                       <td className="border-e border-gray-100 px-4 py-3 text-start text-gray-700 font-medium truncate max-w-[220px]" title={slip.reason ?? ''}>{slip.reason}</td>
 
                       {/* First 2 hours (working days only) */}
-                      {cell(baseStartH, 'text-gray-700')}
-                      {cell(baseStartM, 'text-gray-700')}
-                      {cell(baseEndH, 'text-gray-700')}
-                      {cell(baseEndM, 'text-gray-700')}
-                      {cell(baseTotH, 'font-bold text-gray-700 bg-gray-50/50')}
-                      {cell(baseTotM, 'font-bold text-gray-700 bg-gray-50/50')}
+                      {hm(cell(baseStartH, 'text-gray-700'), cell(baseStartM, 'text-gray-700'))}
+                      {hm(cell(baseEndH, 'text-gray-700'), cell(baseEndM, 'text-gray-700'))}
+                      {hm(cell(baseTotH, 'font-bold text-gray-700 bg-gray-50/50'), cell(baseTotM, 'font-bold text-gray-700 bg-gray-50/50'))}
 
                       {/* Overtime part */}
-                      {cell(otStartH, 'text-gray-700')}
-                      {cell(otStartM, 'text-gray-700')}
-                      {cell(otEndH, 'text-gray-700')}
-                      {cell(otEndM, 'text-gray-700')}
+                      {hm(cell(otStartH, 'text-gray-700'), cell(otStartM, 'text-gray-700'))}
+                      {hm(cell(otEndH, 'text-gray-700'), cell(otEndM, 'text-gray-700'))}
 
                       {/* Overtime total: working days or holidays */}
-                      {cell(b.holiday ? '' : otH, 'font-bold text-[#991525]')}
-                      {cell(b.holiday ? '' : otM, 'font-bold text-[#991525]')}
-                      {cell(b.holiday ? otH : '', 'font-bold text-[#991525]')}
-                      {cell(b.holiday ? otM : '', 'font-bold text-[#991525]')}
+                      {hm(cell(b.holiday ? '' : otH, 'font-bold text-[#991525]'), cell(b.holiday ? '' : otM, 'font-bold text-[#991525]'))}
+                      {hm(cell(b.holiday ? otH : '', 'font-bold text-[#991525]'), cell(b.holiday ? otM : '', 'font-bold text-[#991525]'))}
 
                       <td className="sticky end-0 z-10 bg-white group-hover:bg-gray-50 border-s border-gray-200 px-4 py-3 whitespace-nowrap">
                         <div className="flex items-center justify-center gap-2">

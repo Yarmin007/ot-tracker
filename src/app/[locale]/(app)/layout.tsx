@@ -2,7 +2,6 @@ import { getTranslations } from 'next-intl/server';
 import { AppHeader } from '@/components/AppHeader';
 import { AppStatus } from '@/components/AppStatus';
 import { BottomNav } from '@/components/nav/BottomNav';
-import { getPeriodId, todayInMaldives } from '@/lib/ot';
 
 /**
  * Shared frame of the Overtime, History and Settings screens. The header and
@@ -17,7 +16,6 @@ export default async function AppLayout({ children, params }: { children: React.
     history: t('navHistory'),
     settings: t('navSettings'),
     add: t('navAdd'),
-    sheet: t('navSheet'),
   };
 
   return (
@@ -26,7 +24,7 @@ export default async function AppLayout({ children, params }: { children: React.
       <AppStatus offlineText={t('offline')} />
       {/* Room for the bottom bar on phones. */}
       <div className="pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0">{children}</div>
-      <BottomNav locale={locale} labels={labels} currentPeriodId={getPeriodId(todayInMaldives())} />
+      <BottomNav locale={locale} labels={labels} />
     </div>
   );
 }

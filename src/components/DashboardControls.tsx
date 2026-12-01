@@ -70,7 +70,10 @@ export function ModalShell({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const firstField = dialogRef.current?.querySelector<HTMLElement>('input:not([type=hidden]):not([disabled]), textarea, select');
-    (firstField ?? dialogRef.current)?.focus();
+    // Touch screens: focus the dialog itself, so a phone doesn't pop up its
+    // keyboard or calendar before anything was tapped.
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    ((touch ? null : firstField) ?? dialogRef.current)?.focus();
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;

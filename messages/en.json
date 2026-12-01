@@ -69,7 +69,6 @@
     "signOutConfirmHint": "You'll need to sign in again to use the app.",
     "cancel": "Cancel",
     "navAdd": "Add",
-    "navSheet": "Sheet",
     "offline": "You're offline. Entries can't be saved until you're back online."
   },
   "Overtime": {
@@ -175,7 +174,12 @@
     "plusHours": "{h}h",
     "usualStart": "Usual start",
     "workedFor": "Worked for",
-    "offlineSave": "No internet: the entry wasn't saved. Try again when you're back online."
+    "offlineSave": "No internet: the entry wasn't saved. Try again when you're back online.",
+    "invalidDate": "Enter the date as DD/MM/YYYY (not a future date).",
+    "invalidTime": "Enter the start and end times like 13:30.",
+    "pickDate": "Pick a date",
+    "pickTime": "Pick a time",
+    "viewSheet": "View Current Sheet"
   },
   "History": {
     "title": "Sheet history",

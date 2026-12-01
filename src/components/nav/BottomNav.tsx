@@ -7,9 +7,9 @@ import { NavIcon, sectionOf, type NavLabels } from '@/components/nav/NavTabs';
 /**
  * Phones: the main sections in a bar at the bottom of the screen, in thumb
  * reach, like a native app on iPhone and Android. The raised middle button
- * adds an entry.
+ * adds an entry. (The OT sheet opens from the Overtime screen's button.)
  */
-export function BottomNav({ locale, labels, currentPeriodId }: { locale: string; labels: NavLabels; currentPeriodId: string }) {
+export function BottomNav({ locale, labels }: { locale: string; labels: NavLabels }) {
   const section = sectionOf(usePathname());
   const router = useRouter();
 
@@ -25,13 +25,13 @@ export function BottomNav({ locale, labels, currentPeriodId }: { locale: string;
     }
   };
 
-  const item = (key: 'dashboard' | 'history' | 'settings' | 'sheet', href: string, label: string) => {
+  const item = (key: 'dashboard' | 'history' | 'settings', href: string, label: string, extra = '') => {
     const on = key === section;
     return (
       <Link
         href={href}
         aria-current={on ? 'page' : undefined}
-        className={`flex flex-col items-center justify-center gap-0.5 min-w-0 h-14 rounded-xl font-bold transition-colors ${
+        className={`${extra} flex flex-col items-center justify-center gap-0.5 min-w-0 h-14 rounded-xl font-bold transition-colors ${
           locale === 'dv' ? 'text-[13px]' : 'text-[11px]'
         } ${
           on ? 'text-[#991525]' : 'text-gray-500 active:bg-gray-100'
@@ -61,8 +61,8 @@ export function BottomNav({ locale, labels, currentPeriodId }: { locale: string;
             <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
           </button>
         </div>
-        {item('sheet', `/${locale}/sheet?period=${currentPeriodId}`, labels.sheet)}
-        {item('settings', `/${locale}/settings`, labels.settings)}
+        {/* The sheet opens from the Overtime screen, so the ＋ stays centred with Settings on the other side. */}
+        {item('settings', `/${locale}/settings`, labels.settings, 'col-span-2')}
       </div>
     </nav>
   );
