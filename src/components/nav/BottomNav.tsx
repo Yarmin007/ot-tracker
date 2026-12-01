@@ -7,7 +7,8 @@ import { NavIcon, sectionOf, type NavLabels } from '@/components/nav/NavTabs';
 /**
  * Phones: the main sections in a bar at the bottom of the screen, in thumb
  * reach, like a native app on iPhone and Android. The raised middle button
- * adds an entry. (The OT sheet opens from the Overtime screen's button.)
+ * adds an entry, with one tab on each side. Settings opens from the profile
+ * photo in the header; the OT sheet from the Overtime screen's button.
  */
 export function BottomNav({ locale, labels }: { locale: string; labels: NavLabels }) {
   const section = sectionOf(usePathname());
@@ -25,13 +26,13 @@ export function BottomNav({ locale, labels }: { locale: string; labels: NavLabel
     }
   };
 
-  const item = (key: 'dashboard' | 'history' | 'settings', href: string, label: string, extra = '') => {
+  const item = (key: 'dashboard' | 'history', href: string, label: string) => {
     const on = key === section;
     return (
       <Link
         href={href}
         aria-current={on ? 'page' : undefined}
-        className={`${extra} flex flex-col items-center justify-center gap-0.5 min-w-0 h-14 rounded-xl font-bold transition-colors ${
+        className={`flex flex-col items-center justify-center gap-0.5 min-w-0 h-14 rounded-xl font-bold transition-colors ${
           locale === 'dv' ? 'text-[13px]' : 'text-[11px]'
         } ${
           on ? 'text-[#991525]' : 'text-gray-500 active:bg-gray-100'
@@ -48,9 +49,8 @@ export function BottomNav({ locale, labels }: { locale: string; labels: NavLabel
       aria-label="Main"
       className="md:hidden print:hidden fixed inset-x-0 bottom-0 z-40 bg-white/95 backdrop-blur border-t border-gray-200 px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))]"
     >
-      <div className="grid grid-cols-5 items-center max-w-lg mx-auto">
+      <div className="grid grid-cols-3 items-center max-w-lg mx-auto">
         {item('dashboard', `/${locale}/dashboard`, labels.dashboard)}
-        {item('history', `/${locale}/history`, labels.history)}
         <div className="flex justify-center">
           <button
             type="button"
@@ -61,8 +61,7 @@ export function BottomNav({ locale, labels }: { locale: string; labels: NavLabel
             <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
           </button>
         </div>
-        {/* The sheet opens from the Overtime screen, so the ＋ stays centred with Settings on the other side. */}
-        {item('settings', `/${locale}/settings`, labels.settings, 'col-span-2')}
+        {item('history', `/${locale}/history`, labels.history)}
       </div>
     </nav>
   );

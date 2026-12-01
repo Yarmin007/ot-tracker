@@ -41,8 +41,15 @@ export async function AppHeader({ locale, labels }: { locale: string; labels: Na
             <div className="hidden md:block">
               <LanguageSwitcher />
             </div>
-            <Link href={`/${locale}/settings`} title={t('navSettings')} aria-label={t('navSettings')} className="shrink-0">
-              <Avatar src={me?.avatar_url} name={me?.full_name} className="w-9 h-9 text-xs" />
+            {/* Phones have no Settings tab, so the photo carries the word "Settings". */}
+            <Link
+              href={`/${locale}/settings`}
+              title={t('navSettings')}
+              aria-label={t('navSettings')}
+              className="shrink-0 flex items-center gap-2 rounded-full bg-gray-100 border border-gray-200 ps-1 pe-3 py-1 hover:bg-gray-200 md:p-0 md:bg-transparent md:border-0 md:hover:bg-transparent"
+            >
+              <Avatar src={me?.avatar_url} name={me?.full_name} className="w-8 h-8 md:w-9 md:h-9 text-xs" />
+              <span className="md:hidden text-sm font-bold text-gray-700 whitespace-nowrap">{t('navSettings')}</span>
             </Link>
             <SignOutButton locale={locale} label={t('signOut')} pendingLabel={t('signingOut')} />
           </div>
