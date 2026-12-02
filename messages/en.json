@@ -13,6 +13,7 @@
     "enterEmailFirst": "Enter your email address above, then click 'Forgot password?'",
     "resetSent": "Password reset link sent! Please check your inbox.",
     "authError": "We couldn't sign you in. Please try again.",
+    "schoolEmailOnly": "Please use your school email (@hamadschool.edu.mv).",
     "newPasswordTitle": "Set a New Password",
     "newPassword": "New Password",
     "confirmPassword": "Confirm Password",

@@ -1,6 +1,7 @@
 import createMiddleware from 'next-intl/middleware';
 import { type NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
+import { isAllowedEmail } from '@/lib/schoolEmail';
 
 const locales = ['en', 'dv'] as const;
 const ONBOARDED_COOKIE = 'ot_onboarded';
@@ -65,6 +66,17 @@ export async function proxy(request: NextRequest) {
   };
 
   const isPublic = rest.startsWith('/login');
+
+  // Only school accounts may stay signed in, plus anyone given a role (the
+  // admin) and the few addresses listed in ALLOWED_EXTRA_EMAILS. The role
+  // lookup only happens for non-school addresses.
+  if (userId && !isAllowedEmail(claimsData?.claims?.email as string | undefined)) {
+    const { data: role } = await supabase.from('user_roles').select('role').eq('user_id', userId).maybeSingle();
+    if (!role) {
+      await supabase.auth.signOut();
+      return redirectTo('/login?error=SchoolEmailOnly');
+    }
+  }
 
   if (!userId) {
     if (!isPublic && !rest.startsWith('/reset-password')) return redirectTo('/login');

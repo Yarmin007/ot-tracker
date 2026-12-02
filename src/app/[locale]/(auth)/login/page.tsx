@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { use, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { isSchoolEmail } from '@/lib/schoolEmail';
 import { useRouter } from 'next/navigation';
 import { Logo } from '@/components/Logo';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
@@ -37,6 +38,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
   const [error, setError] = useState<string | null>(
     callbackError === 'EmailConfirmed' ? null
     : callbackError === 'ResetLinkElsewhere' ? t('resetLinkElsewhere')
+    : callbackError === 'SchoolEmailOnly' ? t('schoolEmailOnly')
     : callbackError ? t('authError')
     : null,
   );
@@ -113,6 +115,11 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
   }, [waitingForGoogle, supabase, router, locale, t]);
 
   const handleSignUp = async () => {
+    if (!isSchoolEmail(email)) {
+      setError(t('schoolEmailOnly'));
+      setIsLoading(false);
+      return;
+    }
     if (password.length < 6) {
       setError(t('passwordTooShort'));
       setIsLoading(false);
