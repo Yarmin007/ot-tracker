@@ -12,7 +12,7 @@ import { createClient } from '@/lib/supabase/server';
  * picture): the sections are in the bottom bar and the language switch is in
  * Settings. Tablets and computers also show the tabs, language and sign-out.
  */
-export async function AppHeader({ locale, labels }: { locale: string; labels: NavLabels }) {
+export async function AppHeader({ locale, labels, isAdmin = false }: { locale: string; labels: NavLabels; isAdmin?: boolean }) {
   const t = await getTranslations({ locale, namespace: 'Dashboard' });
 
   // Profile picture for the header (links to Settings).
@@ -27,7 +27,7 @@ export async function AppHeader({ locale, labels }: { locale: string; labels: Na
     <header className="print:hidden bg-white shadow-sm sticky top-0 z-40 border-b border-gray-200 pt-[env(safe-area-inset-top)] px-[env(safe-area-inset-left)]">
       <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-14 md:h-16 items-center gap-3">
-          <Link href={`/${locale}/dashboard`} className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <Link href={`/${locale}/${isAdmin ? 'admin' : 'dashboard'}`} className="flex items-center gap-2 sm:gap-3 min-w-0">
             <Logo className="w-9 h-9 sm:w-10 sm:h-10 shrink-0" />
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-xs sm:text-sm font-bold text-gray-500">{t('schoolName')}</span>
@@ -35,7 +35,7 @@ export async function AppHeader({ locale, labels }: { locale: string; labels: Na
             </span>
           </Link>
 
-          <NavTabs locale={locale} labels={labels} />
+          <NavTabs locale={locale} labels={labels} isAdmin={isAdmin} />
 
           <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
             <div className="hidden md:block">

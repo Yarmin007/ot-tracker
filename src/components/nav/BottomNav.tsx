@@ -10,7 +10,7 @@ import { NavIcon, sectionOf, type NavLabels } from '@/components/nav/NavTabs';
  * adds an entry, with one tab on each side. Settings opens from the profile
  * photo in the header; the OT sheet from the Overtime screen's button.
  */
-export function BottomNav({ locale, labels }: { locale: string; labels: NavLabels }) {
+export function BottomNav({ locale, labels, isAdmin = false }: { locale: string; labels: NavLabels; isAdmin?: boolean }) {
   const section = sectionOf(usePathname());
   const router = useRouter();
 
@@ -26,7 +26,7 @@ export function BottomNav({ locale, labels }: { locale: string; labels: NavLabel
     }
   };
 
-  const item = (key: 'dashboard' | 'history', href: string, label: string) => {
+  const item = (key: 'dashboard' | 'history' | 'admin' | 'settings', href: string, label: string) => {
     const on = key === section;
     return (
       <Link
@@ -49,7 +49,9 @@ export function BottomNav({ locale, labels }: { locale: string; labels: NavLabel
       aria-label="Main"
       className="md:hidden print:hidden fixed inset-x-0 bottom-0 z-40 bg-white/95 backdrop-blur border-t border-gray-200 px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))]"
     >
-      <div className="grid grid-cols-3 items-center max-w-lg mx-auto">
+      {/* Admins get two tabs on each side: Admin, Overtime | ＋ | History, Settings. */}
+      <div className={`grid ${isAdmin ? 'grid-cols-5' : 'grid-cols-3'} items-center max-w-lg mx-auto`}>
+        {isAdmin && item('admin', `/${locale}/admin`, labels.admin)}
         {item('dashboard', `/${locale}/dashboard`, labels.dashboard)}
         <div className="flex justify-center">
           <button
@@ -62,6 +64,7 @@ export function BottomNav({ locale, labels }: { locale: string; labels: NavLabel
           </button>
         </div>
         {item('history', `/${locale}/history`, labels.history)}
+        {isAdmin && item('settings', `/${locale}/settings`, labels.settings)}
       </div>
     </nav>
   );

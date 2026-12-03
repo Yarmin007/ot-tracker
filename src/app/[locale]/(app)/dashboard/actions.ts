@@ -53,6 +53,19 @@ function readSlipForm(formData: FormData) {
   };
 }
 
+/**
+ * A day the office set as a holiday is holiday overtime whatever the form says
+ * (the recorded length doesn't change: it's the whole session either way).
+ */
+async function applySchoolHoliday(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  row: { date: string; is_holiday: boolean },
+) {
+  if (row.is_holiday) return;
+  const { data } = await supabase.from('holidays').select('date').eq('date', row.date).maybeSingle();
+  if (data) row.is_holiday = true;
+}
+
 /** True when the database hasn't got the is_holiday column yet (migration not run). */
 const missingHolidayColumn = (error: { code?: string; message?: string } | null) =>
   !!error && (error.code === 'PGRST204' || error.code === '42703') && /is_holiday/.test(error.message ?? '');
@@ -91,6 +104,7 @@ export async function createSlip(formData: FormData): Promise<SlipActionResult> 
   if (!userId) redirect('/');
   const parsed = readSlipForm(formData);
   if ('error' in parsed) return { ok: false, error: parsed.error! };
+  await applySchoolHoliday(supabase, parsed.row);
 
   const clash = await overlapError(supabase, userId, parsed.row);
   if (clash) return clash;
@@ -114,6 +128,7 @@ export async function updateSlip(formData: FormData): Promise<SlipActionResult> 
   const parsed = readSlipForm(formData);
   if (!slipId) return { ok: false, error: 'invalid' };
   if ('error' in parsed) return { ok: false, error: parsed.error! };
+  await applySchoolHoliday(supabase, parsed.row);
 
   const row = parsed.row;
   const clash = await overlapError(supabase, userId, row, slipId);

@@ -60,10 +60,13 @@ export function DashboardClient({
   slips: serverSlips,
   currentPeriodId,
   today,
+  holidays = [],
 }: {
   locale: string;
   slips: DashboardSlip[];
   currentPeriodId: string;
+  /** School holidays set by the admin. */
+  holidays?: { date: string; name: string }[];
   /** Today in the Maldives (YYYY-MM-DD), for the 15th-of-the-month reminder. */
   today?: string;
 }) {
@@ -542,6 +545,7 @@ export function DashboardClient({
             recentReasons={slipToEdit ? [] : recentReasons}
             defaultTimes={defaultTimes}
             otherSlips={slips}
+            holidays={holidays}
           />
         </ModalShell>
       )}

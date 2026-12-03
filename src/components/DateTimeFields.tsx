@@ -92,11 +92,11 @@ export function DateField({
   onChange: (iso: string) => void;
 }) {
   const [text, setText] = useState(() => isoToText(value));
-  // Follow changes from outside (the quick date buttons, the picker).
+  // Follow changes from outside (the quick date buttons, the picker, a reset).
   const [seen, setSeen] = useState(value);
   if (value !== seen) {
     setSeen(value);
-    if (value) setText(isoToText(value));
+    setText(isoToText(value));
   }
 
   return (

@@ -49,6 +49,7 @@ export function SlipForm({
   recentReasons = [],
   defaultTimes,
   otherSlips = [],
+  holidays = [],
 }: {
   slip?: EditableSlip;
   action: (formData: FormData) => Promise<SlipActionResult>;
@@ -57,6 +58,8 @@ export function SlipForm({
   defaultTimes?: { start: string; end: string };
   /** All saved entries, so the preview shares the day's base hours with earlier entries. */
   otherSlips?: (SlipTimes & { id?: string })[];
+  /** School holidays set by the admin: entries on these days are holiday overtime. */
+  holidays?: { date: string; name: string }[];
 }) {
   const t = useTranslations('Overtime');
   const words = useDurationWords();
@@ -108,7 +111,10 @@ export function SlipForm({
 
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date);
   const friday = validDate && isFriday(date);
-  const holiday = friday || holidayOn;
+  const schoolHoliday = validDate ? holidays.find((h) => h.date === date) : undefined;
+  // Fridays and the office's holidays are always holidays (switch locked on).
+  const fixedHoliday = friday || !!schoolHoliday;
+  const holiday = fixedHoliday || holidayOn;
   const today = daysAgo(0);
   // Quick date buttons: today and the 3 days before it.
   const quickDates = [0, 1, 2, 3].map((n) => {
@@ -292,17 +298,21 @@ export function SlipForm({
             type="button"
             role="switch"
             aria-checked={holiday}
-            disabled={friday}
+            disabled={fixedHoliday}
             onClick={() => setHolidayOn((v) => !v)}
             className={`w-full flex items-center justify-between gap-4 rounded-xl border p-3.5 text-start transition-colors ${
               holiday ? 'border-amber-300 bg-amber-50' : 'border-gray-200 bg-white hover:bg-gray-50'
-            } ${friday ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+            } ${fixedHoliday ? 'cursor-not-allowed' : 'cursor-pointer'}`}
           >
             <span>
-              <span className="block text-sm font-bold text-gray-900">{t('publicHoliday')}</span>
-              <span className="block text-xs text-gray-600 mt-0.5">{friday ? t('fridayHoliday') : t('publicHolidayHint')}</span>
+              <span className="block text-sm font-bold text-gray-900">
+                {schoolHoliday && !friday ? schoolHoliday.name || t('officialHoliday') : t('publicHoliday')}
+              </span>
+              <span className="block text-xs text-gray-600 mt-0.5">
+                {friday ? t('fridayHoliday') : schoolHoliday ? t('officialHolidayHint') : t('publicHolidayHint')}
+              </span>
             </span>
-            <span className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${holiday ? 'bg-amber-500' : 'bg-gray-300'} ${friday ? 'opacity-70' : ''}`}>
+            <span className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${holiday ? 'bg-amber-500' : 'bg-gray-300'} ${fixedHoliday ? 'opacity-70' : ''}`}>
               <span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${holiday ? 'start-6' : 'start-1'}`} />
             </span>
           </button>

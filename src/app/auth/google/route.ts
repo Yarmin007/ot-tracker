@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: `${origin}/auth/callback?next=/${locale}/dashboard&handoff=${h}`,
+      redirectTo: `${origin}/auth/callback?next=/${locale}&handoff=${h}`,
       skipBrowserRedirect: true,
       queryParams: { prompt: 'select_account' },
     },

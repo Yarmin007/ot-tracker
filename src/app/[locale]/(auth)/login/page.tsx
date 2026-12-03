@@ -96,7 +96,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
           setError(error.message);
           return;
         }
-        router.replace(`/${locale}/dashboard`);
+        router.replace(`/${locale}`);
         router.refresh();
       } catch {
         /* offline for a moment: try again on the next tick */
@@ -182,7 +182,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
       setIsLoading(false);
     } else {
       // The proxy forwards to onboarding if the profile isn't set up yet.
-      router.replace(`/${locale}/dashboard`);
+      router.replace(`/${locale}`);
       router.refresh();
     }
   };
@@ -220,7 +220,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/${locale}/dashboard`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/${locale}`,
         // Always show Google's account chooser instead of reusing the last account.
         queryParams: { prompt: 'select_account' },
       },

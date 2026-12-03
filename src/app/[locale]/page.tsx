@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
+import { getRole } from '@/lib/roles';
 
 export default async function IndexPage({
   params,
@@ -14,8 +15,8 @@ export default async function IndexPage({
   const user = data?.claims?.sub;
 
   if (user) {
-    // If authenticated, send directly to dashboard
-    redirect(`/${locale}/dashboard`);
+    // Admins start on the admin dashboard, everyone else on their overtime.
+    redirect(`/${locale}/${(await getRole(supabase, user as string)) === 'admin' ? 'admin' : 'dashboard'}`);
   } else {
     // If not authenticated, automatically redirect to login page
     redirect(`/${locale}/login`);

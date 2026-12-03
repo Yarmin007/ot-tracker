@@ -84,7 +84,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Signed-in users don't need the login page.
-  if (isPublic) return redirectTo('/dashboard');
+  if (isPublic) return redirectTo('');
 
   // Remember a completed onboarding in a cookie so we don't query the profile on every request.
   let onboarded = request.cookies.get(ONBOARDED_COOKIE)?.value === userId;

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { DashboardClient, type DashboardSlip } from '@/components/DashboardClient';
 import { getPeriodId, todayInMaldives } from '@/lib/ot';
 import { fetchAllSlips } from '@/lib/slips';
+import { getHolidays } from '@/lib/roles';
 
 export default async function DashboardPage({
   params,
@@ -19,7 +20,7 @@ export default async function DashboardPage({
 
   // One query for all slips; switching periods and the add/edit windows are
   // handled in the browser, so they need no further round trips.
-  const slips = await fetchAllSlips<DashboardSlip>(supabase, userId);
+  const [slips, holidays] = await Promise.all([fetchAllSlips<DashboardSlip>(supabase, userId), getHolidays(supabase)]);
 
   return (
     <main className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
@@ -28,6 +29,7 @@ export default async function DashboardPage({
           slips={slips}
           currentPeriodId={getPeriodId(todayInMaldives())}
           today={todayInMaldives()}
+          holidays={holidays}
         />
     </main>
   );
