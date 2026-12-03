@@ -29,10 +29,10 @@ export function AvatarPicker({ name, initial, displayName }: { name: string; ini
   };
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex items-center gap-4 lg:flex-col">
       <input type="hidden" name={name} value={value} />
       <Avatar src={value || null} name={displayName} className="w-20 h-20 text-2xl" />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 lg:justify-center">
         <label className="px-3.5 py-2 rounded-xl bg-[#991525] text-white text-sm font-bold hover:bg-[#7a111e] cursor-pointer">
           {value ? t('changePhoto') : t('addPhoto')}
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.target)} />

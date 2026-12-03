@@ -32,7 +32,9 @@ function readSlipForm(formData: FormData) {
   const start = String(formData.get('start_time') || '');
   const end = String(formData.get('end_time') || '');
   const reason = String(formData.get('reason') || '').trim();
-  const isHoliday = formData.get('is_holiday') === 'on' || isFriday(date);
+  // Holidays come from the date, not the form: every Friday, plus the
+  // office's holiday list (added in applySchoolHoliday).
+  const isHoliday = isFriday(date);
 
   if (!isRealDate(date) || !isClock(start) || !isClock(end) || !reason || reason.length > MAX_REASON) {
     return { error: 'invalid' as const };
@@ -152,8 +154,10 @@ export async function deleteSlip(slipId: string): Promise<{ ok: true } | { ok: f
   const { supabase, userId } = await currentUserId();
   if (!userId) return { ok: false, error: 'unauthorized' };
   if (!slipId) return { ok: false, error: 'invalid' };
-  const { error } = await supabase.from('overtime_slips').delete().eq('id', slipId).eq('user_id', userId);
+  const { data, error } = await supabase.from('overtime_slips').delete().eq('id', slipId).eq('user_id', userId).select('id');
   if (error) return { ok: false, error: error.message };
+  // Nothing deleted: an approved entry (locked) or already gone.
+  if (!data?.length) return { ok: false, error: 'locked' };
   revalidatePath('/[locale]/(app)/dashboard', 'page');
   return { ok: true };
 }

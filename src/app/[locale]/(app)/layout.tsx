@@ -2,8 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { AppHeader } from '@/components/AppHeader';
 import { AppStatus } from '@/components/AppStatus';
 import { BottomNav } from '@/components/nav/BottomNav';
-import { createClient } from '@/lib/supabase/server';
-import { getRole } from '@/lib/roles';
+import { getViewer } from '@/lib/viewer';
 
 /**
  * Shared frame of the Overtime, History and Settings screens. The header and
@@ -19,18 +18,18 @@ export default async function AppLayout({ children, params }: { children: React.
     settings: t('navSettings'),
     add: t('navAdd'),
     admin: t('navAdmin'),
+    lts: t('navLts'),
+    staff: t('navStaff'),
   };
-  const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
-  const isAdmin = (await getRole(supabase, claims?.claims?.sub as string | undefined)) === 'admin';
+  const kind = (await getViewer())?.kind ?? 'staff';
 
   return (
     <div className={`min-h-screen bg-app ${locale === 'dv' ? 'text-base md:text-lg' : 'text-sm'}`}>
-      <AppHeader locale={locale} labels={labels} isAdmin={isAdmin} />
+      <AppHeader locale={locale} labels={labels} kind={kind} />
       <AppStatus offlineText={t('offline')} />
       {/* Room for the bottom bar on phones. */}
       <div className="pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0">{children}</div>
-      <BottomNav locale={locale} labels={labels} isAdmin={isAdmin} />
+      <BottomNav locale={locale} labels={labels} kind={kind} />
     </div>
   );
 }

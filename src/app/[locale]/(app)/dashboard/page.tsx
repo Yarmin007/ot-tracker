@@ -4,6 +4,7 @@ import { DashboardClient, type DashboardSlip } from '@/components/DashboardClien
 import { getPeriodId, todayInMaldives } from '@/lib/ot';
 import { fetchAllSlips } from '@/lib/slips';
 import { getHolidays } from '@/lib/roles';
+import { getViewer } from '@/lib/viewer';
 
 export default async function DashboardPage({
   params,
@@ -17,6 +18,8 @@ export default async function DashboardPage({
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId = claimsData?.claims?.sub as string | undefined;
   if (!userId) redirect(`/${locale}/login`);
+  // The office account isn't a person: no personal sheet.
+  if ((await getViewer())?.kind === 'office') redirect(`/${locale}/admin`);
 
   // One query for all slips; switching periods and the add/edit windows are
   // handled in the browser, so they need no further round trips.

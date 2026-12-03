@@ -1,7 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { titleCase } from '@/lib/text';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { getLts, missingLtColumn } from '@/lib/roles';
 
 export type ProfileResult = { ok: true; signatureNotSaved?: boolean } | { ok: false; error: string };
 
@@ -19,7 +22,7 @@ export async function saveProfile(formData: FormData): Promise<ProfileResult> {
   if (!userId) return { ok: false, error: 'unauthorized' };
 
   const fullName = String(formData.get('fullName') ?? '').trim();
-  const designation = String(formData.get('designation') ?? '').trim();
+  const designation = titleCase(String(formData.get('designation') ?? ''));
   const cardNo = String(formData.get('cardNo') ?? '').trim();
   const salary = parseFloat(String(formData.get('salary') ?? ''));
   const signature = String(formData.get('signature') ?? '');
@@ -68,6 +71,17 @@ export async function saveProfile(formData: FormData): Promise<ProfileResult> {
     error = await save(withoutSignature);
   }
   if (error) return { ok: false, error: error.message };
+
+  // The chosen LT ("" = not chosen). Only someone who is an LT, and not yourself.
+  if (formData.has('ltId')) {
+    const ltId = String(formData.get('ltId') ?? '');
+    const admin = createAdminClient();
+    const valid = !ltId || (ltId !== userId && !!admin && (await getLts(admin)).some((l) => l.id === ltId));
+    if (valid) {
+      const { error: ltError } = await supabase.from('profiles').update({ lt_id: ltId || null }).eq('id', userId);
+      if (ltError && !missingLtColumn(ltError)) return { ok: false, error: ltError.message };
+    }
+  }
 
   revalidatePath('/[locale]', 'layout');
   return { ok: true, signatureNotSaved };

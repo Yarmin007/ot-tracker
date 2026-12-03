@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { NavIcon, sectionOf, type NavLabels } from '@/components/nav/NavTabs';
+import type { Kind } from '@/lib/viewer';
 
 /**
  * Phones: the main sections in a bar at the bottom of the screen, in thumb
@@ -10,7 +11,7 @@ import { NavIcon, sectionOf, type NavLabels } from '@/components/nav/NavTabs';
  * adds an entry, with one tab on each side. Settings opens from the profile
  * photo in the header; the OT sheet from the Overtime screen's button.
  */
-export function BottomNav({ locale, labels, isAdmin = false }: { locale: string; labels: NavLabels; isAdmin?: boolean }) {
+export function BottomNav({ locale, labels, kind }: { locale: string; labels: NavLabels; kind: Kind }) {
   const section = sectionOf(usePathname());
   const router = useRouter();
 
@@ -27,7 +28,8 @@ export function BottomNav({ locale, labels, isAdmin = false }: { locale: string;
   };
 
   const item = (key: 'dashboard' | 'history' | 'admin' | 'settings', href: string, label: string) => {
-    const on = key === section;
+    // The Leading teachers and Staff pages are part of Admin on phones.
+    const on = key === section || (key === 'admin' && (section === 'lts' || section === 'staff'));
     return (
       <Link
         href={href}
@@ -44,28 +46,46 @@ export function BottomNav({ locale, labels, isAdmin = false }: { locale: string;
     );
   };
 
+  const addButton = (
+    <div className="flex justify-center">
+      <button
+        type="button"
+        onClick={add}
+        aria-label={labels.add}
+        className="-mt-6 w-14 h-14 rounded-full bg-[#991525] text-white shadow-lg shadow-[#991525]/30 ring-4 ring-white flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+      >
+        <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
+      </button>
+    </div>
+  );
+
   return (
     <nav
       aria-label="Main"
       className="md:hidden print:hidden fixed inset-x-0 bottom-0 z-40 bg-white/95 backdrop-blur border-t border-gray-200 px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))]"
     >
-      {/* Admins get two tabs on each side: Admin, Overtime | ＋ | History, Settings. */}
-      <div className={`grid ${isAdmin ? 'grid-cols-5' : 'grid-cols-3'} items-center max-w-lg mx-auto`}>
-        {isAdmin && item('admin', `/${locale}/admin`, labels.admin)}
-        {item('dashboard', `/${locale}/dashboard`, labels.dashboard)}
-        <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={add}
-            aria-label={labels.add}
-            className="-mt-6 w-14 h-14 rounded-full bg-[#991525] text-white shadow-lg shadow-[#991525]/30 ring-4 ring-white flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
-          >
-            <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
-          </button>
+      {/* The office account has no personal sheet: just Admin and Settings. */}
+      {kind === 'office' ? (
+        <div className="grid grid-cols-2 items-center max-w-xs mx-auto">
+          {item('admin', `/${locale}/admin`, labels.admin)}
+          {item('settings', `/${locale}/settings`, labels.settings)}
         </div>
-        {item('history', `/${locale}/history`, labels.history)}
-        {isAdmin && item('settings', `/${locale}/settings`, labels.settings)}
-      </div>
+      ) : kind === 'admin' ? (
+        // Staff who are also admins: two sections on each side of the add button.
+        <div className="grid grid-cols-5 items-center max-w-lg mx-auto">
+          {item('dashboard', `/${locale}/dashboard`, labels.dashboard)}
+          {item('history', `/${locale}/history`, labels.history)}
+          {addButton}
+          {item('admin', `/${locale}/admin`, labels.admin)}
+          {item('settings', `/${locale}/settings`, labels.settings)}
+        </div>
+      ) : (
+        <div className="grid grid-cols-3 items-center max-w-lg mx-auto">
+          {item('dashboard', `/${locale}/dashboard`, labels.dashboard)}
+          {addButton}
+          {item('history', `/${locale}/history`, labels.history)}
+        </div>
+      )}
     </nav>
   );
 }

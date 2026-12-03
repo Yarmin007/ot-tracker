@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { Logo } from '@/components/Logo';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ProfileForm } from '@/components/ProfileForm';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { getLts } from '@/lib/roles';
 
 /** First-time setup: new users must enter their details before using the app. */
 export default async function OnboardingPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -16,6 +18,8 @@ export default async function OnboardingPage({ params }: { params: Promise<{ loc
   if (!userId) redirect(`/${locale}/login`);
 
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+  const service = createAdminClient();
+  const lts = service ? (await getLts(service)).filter((l) => l.id !== userId) : [];
 
   return (
     <div className={`min-h-screen bg-app ${locale === 'dv' ? 'text-base md:text-lg' : 'text-sm'}`}>
@@ -26,7 +30,7 @@ export default async function OnboardingPage({ params }: { params: Promise<{ loc
         </div>
         <h1 className="text-2xl font-extrabold text-[#991525]">{t('title')}</h1>
         <p className="text-gray-500 mt-1 mb-6">{t('subtitle')}</p>
-        <ProfileForm locale={locale} initial={profile} mode="onboarding" />
+        <ProfileForm locale={locale} initial={profile} mode="onboarding" lts={lts} />
       </div>
     </div>
   );

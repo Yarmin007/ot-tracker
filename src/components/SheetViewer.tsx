@@ -16,11 +16,14 @@ export function SheetViewer({
   periodId,
   title,
   pages,
+  userId,
 }: {
   locale: string;
   periodId: string;
   title: string;
   pages: string[];
+  /** Set when the admin is looking at someone else's sheet. */
+  userId?: string;
 }) {
   const t = useTranslations('Viewer');
   const router = useRouter();
@@ -31,7 +34,7 @@ export function SheetViewer({
     // screen straight away from memory. Otherwise (a notification, a reload)
     // there is nothing to go back to, so open the dashboard.
     if (sheetOpenedFromApp()) router.back();
-    else router.replace(`/${locale}/dashboard?period=${periodId}`);
+    else router.replace(userId ? `/${locale}/admin?period=${periodId}` : `/${locale}/dashboard?period=${periodId}`);
   };
 
   const btn = "flex items-center justify-center gap-2 h-10 px-3 sm:px-4 rounded-xl text-sm font-bold transition-colors cursor-pointer";
@@ -63,7 +66,7 @@ export function SheetViewer({
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
             {t('print')}
           </button>
-          <PdfDownloadButton periodId={periodId} className={`${btn} shrink-0 bg-[#991525] text-white hover:bg-[#7a111e]`}>
+          <PdfDownloadButton periodId={periodId} userId={userId} className={`${btn} shrink-0 bg-[#991525] text-white hover:bg-[#7a111e]`}>
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
             <span className="hidden sm:inline">{t('download')}</span>
             <span className="sm:hidden">PDF</span>

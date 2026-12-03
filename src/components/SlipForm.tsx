@@ -83,7 +83,6 @@ export function SlipForm({
   const [start, setStart] = useState(initialTimes.start);
   const [end, setEnd] = useState(initialTimes.end);
   const [reason, setReason] = useState(slip?.reason ?? '');
-  const [holidayOn, setHolidayOn] = useState(!!slip?.is_holiday);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -112,9 +111,8 @@ export function SlipForm({
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date);
   const friday = validDate && isFriday(date);
   const schoolHoliday = validDate ? holidays.find((h) => h.date === date) : undefined;
-  // Fridays and the office's holidays are always holidays (switch locked on).
-  const fixedHoliday = friday || !!schoolHoliday;
-  const holiday = fixedHoliday || holidayOn;
+  // Holidays: every Friday, plus the days on the office's holiday list.
+  const holiday = friday || !!schoolHoliday;
   const today = daysAgo(0);
   // Quick date buttons: today and the 3 days before it.
   const quickDates = [0, 1, 2, 3].map((n) => {
@@ -185,7 +183,6 @@ export function SlipForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
       {slip && <input type="hidden" name="slipId" value={slip.id} />}
-      {holiday && <input type="hidden" name="is_holiday" value="on" />}
 
       <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5 space-y-6">
         {error && (
@@ -292,31 +289,16 @@ export function SlipForm({
           )}
         </section>
 
-        {/* Holiday switch */}
-        <section>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={holiday}
-            disabled={fixedHoliday}
-            onClick={() => setHolidayOn((v) => !v)}
-            className={`w-full flex items-center justify-between gap-4 rounded-xl border p-3.5 text-start transition-colors ${
-              holiday ? 'border-amber-300 bg-amber-50' : 'border-gray-200 bg-white hover:bg-gray-50'
-            } ${fixedHoliday ? 'cursor-not-allowed' : 'cursor-pointer'}`}
-          >
+        {/* Holiday: decided by the date (shown, not chosen) */}
+        {holiday && (
+          <section className="flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5">
+            <span className="shrink-0 w-2.5 h-2.5 rounded-full bg-amber-500" aria-hidden="true" />
             <span>
-              <span className="block text-sm font-bold text-gray-900">
-                {schoolHoliday && !friday ? schoolHoliday.name || t('officialHoliday') : t('publicHoliday')}
-              </span>
-              <span className="block text-xs text-gray-600 mt-0.5">
-                {friday ? t('fridayHoliday') : schoolHoliday ? t('officialHolidayHint') : t('publicHolidayHint')}
-              </span>
+              <span className="block text-sm font-bold text-gray-900">{friday ? t('fridayTitle') : schoolHoliday?.name || t('officialHoliday')}</span>
+              <span className="block text-xs text-gray-600 mt-0.5">{friday ? t('fridayHoliday') : t('officialHolidayHint')}</span>
             </span>
-            <span className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${holiday ? 'bg-amber-500' : 'bg-gray-300'} ${fixedHoliday ? 'opacity-70' : ''}`}>
-              <span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${holiday ? 'start-6' : 'start-1'}`} />
-            </span>
-          </button>
-        </section>
+          </section>
+        )}
 
         {/* Reason */}
         <section>

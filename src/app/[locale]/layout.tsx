@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
 import localFont from "next/font/local";
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
@@ -7,19 +6,10 @@ import { cookies } from 'next/headers';
 import { THEME_COOKIE, parseTheme, themeColors } from '@/lib/theme';
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-
 const mvWaheed = localFont({
   src: "../fonts/MVWaheed.otf",
   display: "swap",
   variable: "--font-mvwaheed",
-});
-
-// Clean Dhivehi font used for the printable OT sheet (same font as the PDF export).
-const notoThaana = localFont({
-  src: "../fonts/NotoSansThaana-Regular.ttf",
-  display: "swap",
-  variable: "--font-noto-thaana",
 });
 
 const faruma = localFont({
@@ -71,7 +61,7 @@ export default async function RootLayout({
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
 
   const isDhivehi = locale === 'dv';
-  const fontClass = isDhivehi ? mvWaheed.className : inter.className;
+  const fontClass = isDhivehi ? mvWaheed.className : 'font-sans';
   const direction = isDhivehi ? 'rtl' : 'ltr';
 
   return (
@@ -81,7 +71,7 @@ export default async function RootLayout({
       dir={direction}
       data-theme={theme === 'auto' ? undefined : theme}
       translate="no"
-      className={`notranslate ${inter.variable} ${mvWaheed.variable} ${faruma.variable} ${notoThaana.variable}`}
+      className={`notranslate ${mvWaheed.variable} ${faruma.variable}`}
       suppressHydrationWarning
     >
       <head>

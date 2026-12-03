@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hamad School OT Sheet
 
-## Getting Started
+Staff record their overtime; the app works out the overtime hours and produces
+the school's OT sheet (Dhivehi or English) as a PDF. Installable as an app on
+phones (PWA). Dhivehi first, English one tap away.
 
-First, run the development server:
+Built with Next.js 16 (App Router), Supabase (sign-in, database) and Tailwind CSS 4.
+Hosted on Vercel.
+
+## Who sees what
+
+| Role | How | Sees |
+|---|---|---|
+| Teacher | Anyone with a school email | Their own entries, totals and OT sheet |
+| LT (leading teacher) | Set by the admin | Same as a teacher; staff choose their LT in Settings |
+| Admin (office) | Set by the admin | Everyone's totals, sheets, LT teams, roles and school holidays. No personal sheet |
+
+Roles live in the `user_roles` table and are changed from the Admin screen.
+
+## Overtime rules (`src/lib/ot.ts`)
+
+- Sheet month: 16th of one month to the 15th of the next.
+- Working days: the first 2 hours of each day (6 on Saturdays) complete the
+  normal hours; only the time after that is overtime.
+- Fridays and school holidays (set by the admin): the whole session is overtime.
+
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env.local` needs:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=        # server only, never commit
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=     # monthly reminder notifications
+VAPID_PRIVATE_KEY=
+CRON_SECRET=                      # protects /api/cron/monthly-reminder
+ALLOWED_EXTRA_EMAILS=             # optional: non-school addresses allowed to sign in
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Database changes
 
-## Learn More
+SQL files in `supabase/migrations/` are run by hand, in order, in the Supabase
+dashboard (SQL Editor). The app keeps working before the newest ones are run.
 
-To learn more about Next.js, take a look at the following resources:
+## Fonts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+English uses the device's own app font. Fonts that ship with the app (no font
+downloads at build time): Faruma and MV Waheed (Dhivehi) and Caladea (the English
+PDF sheet). Their licences are next to them in `src/app/fonts/`.

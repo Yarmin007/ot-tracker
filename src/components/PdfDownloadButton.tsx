@@ -28,11 +28,11 @@ const prefersShareSheet = () =>
  * fetched first and then shared (phones) or saved (computers). Without
  * JavaScript it still works as a normal link.
  */
-export function PdfDownloadButton({ periodId, className, children }: { periodId: string; className: string; children: React.ReactNode }) {
+export function PdfDownloadButton({ periodId, userId, className, children }: { periodId: string; userId?: string; className: string; children: React.ReactNode }) {
   const t = useTranslations('Pdf');
   // The sheet comes in the app's language: the English form or the Dhivehi one.
   const lang = useLocale() === 'en' ? 'en' : 'dv';
-  const href = `/api/export?period=${periodId}&lang=${lang}`;
+  const href = `/api/export?period=${periodId}&lang=${lang}${userId ? `&user=${userId}` : ''}`;
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);

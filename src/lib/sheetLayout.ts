@@ -1,3 +1,4 @@
+import { titleCase } from '@/lib/text';
 // Where the filled-in values go on the official OT sheet, in PDF points
 // measured from the TOP-LEFT of an A4 landscape page. The static grid and
 // headings are in sheetTemplate.ts; both are drawn by sheetRender.ts.
@@ -146,7 +147,7 @@ export function profileValues(profile: SheetProfile) {
   const salary = Number(profile?.basic_salary);
   return {
     name: profile?.full_name ?? '',
-    designation: profile?.designation ?? '',
+    designation: titleCase(profile?.designation),
     cardNo: profile?.record_card_no ?? '',
     salary: Number.isFinite(salary) && salary > 0 ? salary.toLocaleString('en-US') : '',
   };

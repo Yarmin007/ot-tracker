@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { HistoryList } from '@/components/HistoryList';
 import type { SlipTimes } from '@/lib/ot';
 import { fetchAllSlips } from '@/lib/slips';
+import { getViewer } from '@/lib/viewer';
 
 export default async function HistoryPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -11,6 +12,8 @@ export default async function HistoryPage({ params }: { params: Promise<{ locale
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId = claimsData?.claims?.sub as string | undefined;
   if (!userId) redirect(`/${locale}/login`);
+  // The office account isn't a person: no personal sheet.
+  if ((await getViewer())?.kind === 'office') redirect(`/${locale}/admin`);
 
   const slips = await fetchAllSlips<SlipTimes>(supabase, userId);
 

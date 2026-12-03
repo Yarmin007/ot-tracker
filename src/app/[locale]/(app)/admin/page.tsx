@@ -1,121 +1,83 @@
-import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
-import { getHolidays, getRole, type Role } from '@/lib/roles';
+import { getHolidays } from '@/lib/roles';
 import { breakdownAll, getPeriodId, getPeriodRange, isValidPeriodId, todayInMaldives } from '@/lib/ot';
-import { isSchoolEmail } from '@/lib/schoolEmail';
-import { AdminClient, type StaffRow, type TotalRow } from '@/components/AdminClient';
+import { PAGE, loadStaff, requireAdmin } from '@/lib/adminData';
+import { AdminDashboard, type TotalRow } from '@/components/admin/AdminDashboard';
 
-type SlipRow = { user_id: string; date: string; start_time: string; end_time: string; is_holiday: boolean | null; status: string | null };
+type SlipRow = {
+  id: string;
+  user_id: string;
+  date: string;
+  start_time: string;
+  end_time: string;
+  is_holiday: boolean | null;
+  status: string | null;
+};
 
-const PAGE = 1000;
-
-/**
- * Office view: everyone who has signed up (and their roles), everyone's
- * overtime per sheet month, and the school holidays. Admins only.
- */
+/** Office dashboard: everyone's approved overtime per sheet month. Admins only. */
 export default async function AdminPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ tab?: string; period?: string }>;
+  searchParams: Promise<{ period?: string }>;
 }) {
   const { locale } = await params;
-  const { tab: tabParam, period: periodParam } = await searchParams;
-  const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
-  const myId = claims?.claims?.sub as string | undefined;
-  if (!myId) redirect(`/${locale}/login`);
-  if ((await getRole(supabase, myId)) !== 'admin') redirect(`/${locale}/dashboard`);
-
-  const admin = createAdminClient();
-  if (!admin) throw new Error('SUPABASE_SERVICE_ROLE_KEY is not set');
-
-  const tab = tabParam === 'staff' || tabParam === 'holidays' ? tabParam : 'totals';
+  const { period: periodParam } = await searchParams;
+  const { admin } = await requireAdmin(locale);
   const currentPeriod = getPeriodId(todayInMaldives());
   const period = isValidPeriodId(periodParam) ? periodParam : currentPeriod;
+  const [{ staff, ltReady, isOffice }, holidays] = await Promise.all([loadStaff(admin), getHolidays(admin)]);
 
-  // Everyone's account, profile and role.
-  const users: { id: string; email?: string; created_at: string; last_sign_in_at?: string | null }[] = [];
-  for (let page = 1; ; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: PAGE });
-    if (error) throw new Error(error.message);
-    users.push(...data.users);
-    if (data.users.length < PAGE) break;
-  }
-  const [{ data: profiles }, { data: roles }, holidays] = await Promise.all([
-    admin.from('profiles').select('id, full_name, designation, avatar_url'),
-    admin.from('user_roles').select('user_id, role'),
-    getHolidays(admin),
-  ]);
-  const profileById = new Map((profiles ?? []).map((p) => [p.id, p]));
-  const roleById = new Map((roles ?? []).map((r) => [r.user_id, r.role as Role]));
-
-  // All entries (only the columns needed), in pages.
-  const slips: SlipRow[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await admin
-      .from('overtime_slips')
-      .select('user_id, date, start_time, end_time, is_holiday, status')
-      .order('id')
-      .range(from, from + PAGE - 1);
-    if (error) throw new Error(error.message);
-    slips.push(...((data ?? []) as SlipRow[]));
-    if (!data || data.length < PAGE) break;
-  }
-  const slipCount = new Map<string, number>();
-  for (const s of slips) slipCount.set(s.user_id, (slipCount.get(s.user_id) ?? 0) + 1);
-
-  const staff: StaffRow[] = users
-    .map((u) => {
-      const p = profileById.get(u.id);
-      const role = roleById.get(u.id) ?? 'teacher';
-      return {
-        id: u.id,
-        email: u.email ?? '',
-        name: p?.full_name?.trim() || '',
-        designation: p?.designation?.trim() || '',
-        avatarUrl: p?.avatar_url ?? null,
-        joined: u.created_at,
-        lastSignIn: u.last_sign_in_at ?? null,
-        slips: slipCount.get(u.id) ?? 0,
-        role,
-        // Non-school accounts without a role can't sign in any more.
-        blocked: !isSchoolEmail(u.email) && role === 'teacher',
-      };
-    })
-    .sort((a, b) => Number(a.blocked) - Number(b.blocked) || (a.name || a.email).localeCompare(b.name || b.email));
-
-  // Overtime per person for the chosen sheet month. Each day's first 2 hours
-  // (6 on Saturdays) are shared by all that day's entries, so work them out
-  // over all entries, then add up approved and waiting ones separately.
   const { start, end } = getPeriodRange(period);
+  // The office account isn't a person: its entries (if any) don't count.
+  const notAdmin = (s: { user_id: string }) => !isOffice(s.user_id);
+
+  // The chosen sheet month's entries. Read in pages: a request stops at 1000 rows.
+  const slips: SlipRow[] = [];
+  const loading = (async () => {
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await admin
+        .from('overtime_slips')
+        .select('id, user_id, date, start_time, end_time, is_holiday, status')
+        .gte('date', start)
+        .lte('date', end)
+        .order('id')
+        .range(from, from + PAGE - 1);
+      if (error) throw new Error(error.message);
+      slips.push(...((data ?? []) as SlipRow[]).filter(notAdmin));
+      if (!data || data.length < PAGE) break;
+    }
+  })();
+  await loading;
+
+  // Approved overtime per person for the chosen sheet month, and how many of
+  // their entries are still waiting for the LT. Each day's first 2 hours (6 on
+  // Saturdays) are shared by all that day's entries, so the split is worked
+  // out over the approved entries only (the official sheet).
   const byUser = new Map<string, SlipRow[]>();
   for (const s of slips) {
-    if (s.date < start || s.date > end) continue;
+    if (s.status === 'Rejected') continue;
     byUser.set(s.user_id, [...(byUser.get(s.user_id) ?? []), s]);
   }
   const totals: TotalRow[] = [...byUser.entries()]
     .map(([id, list]) => {
-      const row = { id, approvedWorking: 0, approvedHoliday: 0, pending: 0, entries: list.length };
-      for (const [slip, b] of breakdownAll(list)) {
-        if (slip.status === 'Approved') {
-          if (b.holiday) row.approvedHoliday += b.otMinutes;
-          else row.approvedWorking += b.otMinutes;
-        } else if (slip.status !== 'Rejected') row.pending += b.otMinutes;
+      const row = { id, approvedWorking: 0, approvedHoliday: 0, waiting: 0 };
+      const approved = list.filter((s) => s.status === 'Approved');
+      row.waiting = list.length - approved.length;
+      for (const [, b] of breakdownAll(approved)) {
+        if (b.holiday) row.approvedHoliday += b.otMinutes;
+        else row.approvedWorking += b.otMinutes;
       }
-      const s = staff.find((x) => x.id === id);
-      return { ...row, name: s?.name || s?.email || '', designation: s?.designation ?? '', avatarUrl: s?.avatarUrl ?? null };
+      const st = staff.find((x) => x.id === id);
+      return { ...row, name: st?.name || st?.email || '', designation: st?.designation ?? '', avatarUrl: st?.avatarUrl ?? null, ltId: st?.ltId ?? null };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <main className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-      <AdminClient
+      <AdminDashboard
         locale={locale}
-        tab={tab}
-        myId={myId}
+        ltReady={ltReady}
         staff={staff}
         totals={totals}
         period={period}
