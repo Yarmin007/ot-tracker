@@ -16,7 +16,7 @@ const ICONS = {
 } as const;
 
 /** Where each section lives. */
-const HREF: Record<keyof typeof ICONS, string> = {
+export const HREF: Record<keyof typeof ICONS, string> = {
   dashboard: 'dashboard',
   history: 'history',
   settings: 'settings',

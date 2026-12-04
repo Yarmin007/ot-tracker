@@ -122,7 +122,7 @@ export function AccountSettings({
       <h2 className="text-base font-extrabold text-gray-900">{t('title')}</h2>
 
       <p className="mt-3 text-xs font-semibold text-gray-500">{t('signedInAs')}</p>
-      <p className="text-base font-bold text-gray-900 break-all" dir="ltr">{email}</p>
+      <p className="text-base font-bold text-gray-900 break-all font-latin" dir="ltr">{email}</p>
 
       <ul className="mt-3 divide-y divide-gray-100 border-y border-gray-100">
         {method(hasPassword, t('methodPassword'))}

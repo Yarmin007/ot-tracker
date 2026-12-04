@@ -47,7 +47,7 @@ const Dot = ({ k }: { k: keyof typeof KEY_DOT }) => <span className={`inline-blo
 
 /** A time; 0:00 faded. */
 const Time = ({ m, className = '' }: { m: number; className?: string }) => (
-  <span className={`tabular-nums ${m ? 'text-gray-900' : 'text-gray-300'} ${className}`} dir="ltr">
+  <span className={`tabular-nums ${m ? 'text-gray-900' : 'text-gray-400'} ${className}`} dir="ltr">
     {hm0(m)}
   </span>
 );
@@ -115,41 +115,51 @@ export function AdminDashboard({
     </Link>
   );
 
-  /** One headline number. */
-  const stat = (label: React.ReactNode, value: React.ReactNode, sub: React.ReactNode, target?: string) => {
+  /** One headline number, with its colour-coded icon. */
+  const stat = (n: number, icon: string, tile: string, label: string, value: React.ReactNode, sub: React.ReactNode, target?: string) => {
     const body = (
       <>
-        <p className="flex items-center gap-2 text-xs font-semibold text-gray-500 truncate">{label}</p>
-        <p className="mt-1.5 text-2xl sm:text-[1.75rem] leading-none font-bold tracking-tight" style={{ textAlign: 'start' }}>{value}</p>
-        <p className="mt-2 text-xs text-gray-500 truncate">{sub}</p>
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-sm font-semibold text-gray-500 leading-snug">{label}</p>
+          <span className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center ${tile}`} aria-hidden="true">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={icon} /></svg>
+          </span>
+        </div>
+        <p className="mt-2 text-3xl leading-none font-bold tracking-tight" style={{ textAlign: 'start' }}>{value}</p>
+        <p className="mt-2.5 text-xs text-gray-500 truncate">{sub}</p>
       </>
     );
-    const cls = 'block bg-white px-4 py-4 sm:px-5 min-w-0';
+    const cls = `${panel} rise rise-${n} block p-4 sm:p-5 min-w-0`;
     return target ? (
-      <Link href={target} className={`${cls} hover:bg-gray-50`}>{body}</Link>
+      <Link href={target} className={`${cls} hover:border-gray-300 hover:shadow-md transition-shadow`}>{body}</Link>
     ) : (
       <div className={cls}>{body}</div>
     );
   };
+  const ICON = {
+    clock: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
+    sun: 'M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z',
+    hourglass: 'M12 6v6l4 2M6 3h12M6 21h12M7 3c0 4 5 5 5 9s-5 5-5 9m10-18c0 4-5 5-5 9s5 5 5 9',
+    calendar: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+  };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <AdminSubnav locale={locale} />
 
       {/* Title, and which sheet */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="rise flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-extrabold text-gray-900">{t('heading')}</h1>
-          <p className="text-sm text-gray-500 mt-0.5">{t('approvedNote')}</p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900">{t('heading')}</h1>
         </div>
         <div className="flex items-stretch w-full sm:w-auto rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
           {arrow(-1)}
-          <div className="flex-1 sm:min-w-60 px-2 py-1.5 text-center border-x border-gray-100">
+          <div className="flex-1 sm:min-w-64 px-3 py-2 text-center border-x border-gray-100">
             <p className="text-sm font-bold text-gray-900 whitespace-nowrap">{periodLabel}</p>
-            <div className="mt-0.5 flex items-center justify-center gap-2 text-[11px] text-gray-500">
+            <div className="mt-1 flex items-center justify-center gap-2 text-[11px] text-gray-500">
               <span className="whitespace-nowrap">{progressText}</span>
               {period === currentPeriod && (
-                <span className="w-12 h-1 rounded-full bg-gray-100 overflow-hidden" aria-hidden="true">
+                <span className="w-14 h-1.5 rounded-full bg-gray-100 overflow-hidden" aria-hidden="true">
                   <span className="block h-full rounded-full bg-[#991525]" style={{ width: `${(dayNo / totalDays) * 100}%` }} />
                 </span>
               )}
@@ -159,23 +169,24 @@ export function AdminDashboard({
         </div>
       </div>
 
-      {/* Headline numbers */}
-      <div className={`${panel} overflow-hidden grid grid-cols-2 lg:grid-cols-4 gap-px bg-gray-100`}>
-        {stat(<><Dot k="working" />{t('kpiWorking')}</>, <Time m={working} />, approvedSub(working))}
-        {stat(<><Dot k="holiday" />{t('kpiHoliday')}</>, <Time m={holiday} />, approvedSub(holiday))}
+      {/* Headline numbers: maroon = working days, yellow = holidays, amber = waiting */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        {stat(1, ICON.clock, 'bg-[#991525]/10 text-[#991525]', t('kpiWorking'), <Time m={working} />, approvedSub(working))}
+        {stat(2, ICON.sun, 'bg-[#fdf301]/40 text-[#7a6f00]', t('kpiHoliday'), <Time m={holiday} />, approvedSub(holiday))}
         {stat(
-          <><Dot k="waiting" />{t('kpiWaiting')}</>,
-          <span className={`tabular-nums ${waitingPeople ? 'text-amber-600' : 'text-gray-300'}`}>{waitingPeople}</span>,
+          3,
+          ICON.hourglass,
+          'bg-amber-100 text-amber-700',
+          t('kpiWaiting'),
+          <span className={`tabular-nums ${waitingPeople ? 'text-amber-600' : 'text-gray-400'}`}>{waitingPeople}</span>,
           waitingPeople ? t('waitingEntries', { n: waitingAll }) : t('nothingWaiting'),
         )}
         {stat(
-          <>
-            <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            {t('kpiNextHoliday')}
-          </>,
-          <span className={`tabular-nums ${nextHoliday ? 'text-gray-900' : 'text-gray-300'}`} dir="ltr">{nextHoliday ? dmy(nextHoliday.date).slice(0, 5) : '–'}</span>,
+          4,
+          ICON.calendar,
+          'bg-gray-100 text-gray-600',
+          t('kpiNextHoliday'),
+          <span className={`tabular-nums ${nextHoliday ? 'text-gray-900' : 'text-gray-400'}`} dir="ltr">{nextHoliday ? dmy(nextHoliday.date).slice(0, 5) : '–'}</span>,
           nextHoliday
             ? `${nextIn === 0 ? to('today') : t('inDays', { n: nextIn })} · ${nextHoliday.name || to(`days.${DAY_KEYS[parseDateOnly(nextHoliday.date).weekday]}`)}`
             : t('noneSet'),
@@ -183,7 +194,9 @@ export function AdminDashboard({
         )}
       </div>
 
-      <TotalsTab totals={totals} period={period} locale={locale} lts={lts} ltReady={ltReady} />
+      <div className="rise rise-5">
+        <TotalsTab totals={totals} period={period} locale={locale} lts={lts} ltReady={ltReady} />
+      </div>
     </div>
   );
 }
@@ -287,7 +300,7 @@ function TotalsTab({
         {t('entriesShort', { n })}
       </span>
     ) : (
-      <span className="text-gray-300">–</span>
+      <span className="text-gray-400">–</span>
     );
 
   const head = (key: SortKey, label: string, align: 'text-start' | 'text-end' = 'text-end', width = '') => {
@@ -421,7 +434,7 @@ function TotalsTab({
                     <p className="flex items-center justify-end gap-1.5"><Dot k="working" /><Time m={r.approvedWorking} className="font-semibold" /></p>
                     <p className="flex items-center justify-end gap-1.5"><Dot k="holiday" /><Time m={r.approvedHoliday} className="font-semibold" /></p>
                   </div>
-                  <span className="shrink-0 text-gray-300">{chevron}</span>
+                  <span className="shrink-0 text-gray-400">{chevron}</span>
                 </Link>
               </li>
             ))}
@@ -470,7 +483,7 @@ function TotalsTab({
                         }}
                         aria-label={`${t('viewSheet')}: ${r.name}`}
                         title={t('viewSheet')}
-                        className="inline-flex w-8 h-8 items-center justify-center rounded-lg text-gray-300 group-hover:text-[#991525] hover:bg-[#991525]/10"
+                        className="inline-flex w-8 h-8 items-center justify-center rounded-lg text-gray-400 group-hover:text-[#991525] hover:bg-[#991525]/10"
                       >
                         {chevron}
                       </Link>

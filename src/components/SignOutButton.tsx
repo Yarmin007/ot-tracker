@@ -12,7 +12,7 @@ const icon = (
 );
 const spinner = <span className="w-5 h-5 rounded-full border-2 border-current border-t-transparent animate-spin" aria-hidden="true" />;
 
-function Inner({ label, pendingLabel, variant }: { label: string; pendingLabel: string; variant: 'header' | 'full' }) {
+function Inner({ label, pendingLabel, variant }: { label: string; pendingLabel: string; variant: 'header' | 'full' | 'sidebar' }) {
   const t = useTranslations('Dashboard');
   const { pending } = useFormStatus();
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -36,6 +36,18 @@ function Inner({ label, pendingLabel, variant }: { label: string; pendingLabel: 
       >
         {pending ? spinner : icon}
         {pending ? pendingLabel : label}
+      </button>
+    ) : variant === 'sidebar' ? (
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={open}
+        disabled={pending}
+        title={label}
+        aria-label={label}
+        className="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white transition-colors cursor-pointer disabled:cursor-wait"
+      >
+        {pending ? spinner : icon}
       </button>
     ) : (
       <button
@@ -83,9 +95,9 @@ function Inner({ label, pendingLabel, variant }: { label: string; pendingLabel: 
  * The header variant only shows from the md breakpoint up; on phones the
  * full-width button in Settings is used, away from the profile picture.
  */
-export function SignOutButton({ locale, label, pendingLabel, variant = 'header' }: { locale: string; label: string; pendingLabel: string; variant?: 'header' | 'full' }) {
+export function SignOutButton({ locale, label, pendingLabel, variant = 'header' }: { locale: string; label: string; pendingLabel: string; variant?: 'header' | 'full' | 'sidebar' }) {
   return (
-    <form action={signOut} className={variant === 'full' ? 'w-full' : 'hidden md:block md:ms-1 md:ps-4 md:border-s md:border-gray-200'}>
+    <form action={signOut} className={variant === 'full' ? 'w-full' : variant === 'sidebar' ? 'shrink-0' : 'hidden md:block md:ms-1 md:ps-4 md:border-s md:border-gray-200'}>
       <input type="hidden" name="locale" value={locale} />
       <Inner label={label} pendingLabel={pendingLabel} variant={variant} />
     </form>

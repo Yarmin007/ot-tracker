@@ -66,7 +66,7 @@ export function StaffList({ locale, staff, myId }: { locale: string; staff: Staf
     return lt ? lt.name || lt.email : <span className="text-gray-400">{t('noLt')}</span>;
   };
   const roleSwitch = (s: StaffRow) => <RoleSwitch value={s.role} busy={busy === s.id} onChange={(r) => save(s.id, () => setRole(s.id, r))} />;
-  const person = (s: StaffRow) => (
+  const person = (s: StaffRow, withTitle = false) => (
     <div className="flex items-center gap-3 min-w-0">
       <Face s={s} size="w-9 h-9 text-xs" />
       <div className="min-w-0">
@@ -74,7 +74,8 @@ export function StaffList({ locale, staff, myId }: { locale: string; staff: Staf
           {s.name || <span className="text-gray-400 font-semibold">{t('noDetails')}</span>}
           {s.id === myId && <span className="ms-2 rounded-full bg-[#991525]/10 text-[#991525] px-2 py-0.5 text-[11px] font-bold align-middle">{t('you')}</span>}
         </p>
-        <p className="text-xs text-gray-500 truncate" dir="ltr" style={{ textAlign: 'start' }}>{s.email}</p>
+        {withTitle && s.designation && <p className="text-xs text-gray-600 break-words">{s.designation}</p>}
+        <p className="text-xs text-gray-500 truncate font-latin" dir="ltr" style={{ textAlign: 'start' }} title={s.email}>{s.email}</p>
       </div>
     </div>
   );
@@ -82,7 +83,7 @@ export function StaffList({ locale, staff, myId }: { locale: string; staff: Staf
   return (
     <div className="space-y-5">
       <AdminSubnav locale={locale} />
-      <AdminTitle title={t('staffTitle')} note={t('staffNote')} />
+      <AdminTitle title={t('staffTitle')} />
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="relative sm:w-80">
@@ -118,11 +119,8 @@ export function StaffList({ locale, staff, myId }: { locale: string; staff: Staf
           <ul className={`${panel} md:hidden divide-y divide-gray-100 overflow-hidden`}>
             {shown.map((s) => (
               <li key={s.id} className="px-4 py-3 space-y-2.5">
-                {person(s)}
-                <div className="flex items-center justify-between gap-2 ps-12">
-                  <p className="min-w-0 text-xs text-gray-500 truncate">{s.designation || '–'}</p>
-                  {roleSwitch(s)}
-                </div>
+                {person(s, true)}
+                <div className="ps-12">{roleSwitch(s)}</div>
               </li>
             ))}
           </ul>
@@ -143,7 +141,7 @@ export function StaffList({ locale, staff, myId }: { locale: string; staff: Staf
                 {shown.map((s) => (
                   <tr key={s.id} className="hover:bg-gray-50">
                     <td className="px-4 py-2.5">{person(s)}</td>
-                    <td className="px-4 py-2.5 text-sm text-gray-600 truncate">{s.designation || '–'}</td>
+                    <td className="px-4 py-2.5 text-sm text-gray-600 break-words">{s.designation || '–'}</td>
                     <td className="px-4 py-2.5 text-sm text-gray-600 truncate hidden lg:table-cell">{ltName(s) ?? '–'}</td>
                     <td className="px-4 py-2.5 text-end text-sm tabular-nums text-gray-600">{s.office ? '–' : s.slips}</td>
                     <td className="px-4 py-2.5">{roleSwitch(s)}</td>

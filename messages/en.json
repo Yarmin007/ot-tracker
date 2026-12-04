@@ -70,7 +70,10 @@
     "navAdmin": "Admin",
     "navLts": "Leading teachers",
     "navStaff": "Staff",
-    "navLtsShort": "LTs"
+    "navLtsShort": "LTs",
+    "sideOffice": "Office",
+    "sideMine": "My overtime",
+    "sideDashboard": "Dashboard"
   },
   "Overtime": {
     "addTitle": "Add Overtime",
@@ -313,7 +316,6 @@
     "kpiWaiting": "People waiting",
     "kpiNextHoliday": "Next holiday",
     "noneSet": "None set",
-    "approvedNote": "Only approved overtime is counted.",
     "hmNote": "Times are hours:minutes of overtime.",
     "noEntries": "No one has entries in this sheet period.",
     "colName": "Name",
@@ -346,7 +348,6 @@
     "noLtsYet": "No LTs yet. Make someone an LT in the Staff tab, then staff can choose them.",
     "ltRunSql": "LT teams need a small database update first (supabase/migrations/20261204000000_profile_lt.sql). Until then, LTs can't be assigned.",
     "allAssigned": "Everyone has an LT.",
-    "ltsNote": "A leading teacher (LT) checks the overtime of the staff under them. Staff choose their LT in Settings; you can also set it here. Tick several people to put them under an LT at once.",
     "kpiWorking": "Working-day OT",
     "kpiHoliday": "Holiday OT",
     "approvedOnly": "Approved",
@@ -375,7 +376,6 @@
     "clearLt": "Remove LT",
     "saving": "Saving…",
     "staffTitle": "Staff",
-    "staffNote": "Everyone who has signed in. Set who is a leading teacher (LT) or an admin.",
     "filterLts": "LTs",
     "filterAdmins": "Admins"
   },

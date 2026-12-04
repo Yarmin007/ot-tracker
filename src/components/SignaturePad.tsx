@@ -171,7 +171,7 @@ export function SignaturePad({ name, initial }: { name: string; initial?: string
           aria-label={t('signHere')}
         />
         {!hasInk && (
-          <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-gray-300 font-bold text-lg">
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-gray-400 font-bold text-lg">
             {t('signHere')}
           </span>
         )}

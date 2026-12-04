@@ -59,7 +59,7 @@ export function LeadingTeachers({ locale, staff, ltReady }: { locale: string; st
   const header = (
     <>
       <AdminSubnav locale={locale} />
-      <AdminTitle title={t('ltsTitle')} note={t('ltsNote')}>
+      <AdminTitle title={t('ltsTitle')}>
         <Link
           href={`/${locale}/admin/staff`}
           className="inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm font-bold text-gray-700 hover:border-gray-400"
@@ -118,7 +118,7 @@ export function LeadingTeachers({ locale, staff, ltReady }: { locale: string; st
   const nameBlock = (title: React.ReactNode, sub: React.ReactNode) => (
     <span className="min-w-0 flex-1">
       <span className="block font-bold text-gray-900 truncate">{title}</span>
-      <span className="block text-xs text-gray-500 truncate">{sub}</span>
+      <span className="block text-xs text-gray-500 line-clamp-2">{sub}</span>
     </span>
   );
 
