@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { NavIcon, sectionOf, type NavLabels } from '@/components/nav/NavTabs';
+import { CountBadge, NavIcon, sectionOf, type NavLabels } from '@/components/nav/NavTabs';
 import type { Kind } from '@/lib/viewer';
 
 /**
@@ -11,7 +11,7 @@ import type { Kind } from '@/lib/viewer';
  * adds an entry, with one tab on each side. Settings opens from the profile
  * photo in the header; the OT sheet from the Overtime screen's button.
  */
-export function BottomNav({ locale, labels, kind }: { locale: string; labels: NavLabels; kind: Kind }) {
+export function BottomNav({ locale, labels, kind, badge = 0 }: { locale: string; labels: NavLabels; kind: Kind; badge?: number }) {
   const section = sectionOf(usePathname());
   const router = useRouter();
 
@@ -27,7 +27,7 @@ export function BottomNav({ locale, labels, kind }: { locale: string; labels: Na
     }
   };
 
-  const item = (key: 'dashboard' | 'history' | 'admin' | 'settings', href: string, label: string) => {
+  const item = (key: 'dashboard' | 'history' | 'admin' | 'settings' | 'team', href: string, label: string) => {
     // The Leading teachers and Staff pages are part of Admin on phones.
     const on = key === section || (key === 'admin' && (section === 'lts' || section === 'staff'));
     return (
@@ -40,7 +40,10 @@ export function BottomNav({ locale, labels, kind }: { locale: string; labels: Na
           on ? 'text-[#991525]' : 'text-gray-500 active:bg-gray-100'
         }`}
       >
-        <NavIcon name={key} className="w-6 h-6" />
+        <span className="relative">
+          <NavIcon name={key} className="w-6 h-6" />
+          {key === 'team' && badge > 0 && <CountBadge n={badge} className="absolute -top-1.5 start-3.5 ring-2 ring-white" />}
+        </span>
         <span className="max-w-full truncate leading-tight">{label}</span>
       </Link>
     );
@@ -68,6 +71,15 @@ export function BottomNav({ locale, labels, kind }: { locale: string; labels: Na
       {kind === 'office' ? (
         <div className="grid grid-cols-2 items-center max-w-xs mx-auto">
           {item('admin', `/${locale}/admin`, labels.admin)}
+          {item('settings', `/${locale}/settings`, labels.settings)}
+        </div>
+      ) : kind === 'lt' ? (
+        // Leading teachers: their own sheet on one side, approvals and settings on the other.
+        <div className="grid grid-cols-5 items-center max-w-lg mx-auto">
+          {item('dashboard', `/${locale}/dashboard`, labels.dashboard)}
+          {item('history', `/${locale}/history`, labels.history)}
+          {addButton}
+          {item('team', `/${locale}/team`, labels.team)}
           {item('settings', `/${locale}/settings`, labels.settings)}
         </div>
       ) : kind === 'admin' ? (

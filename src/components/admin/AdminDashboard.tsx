@@ -270,7 +270,7 @@ function TotalsTab({
   const exportCsv = () => {
     const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
     const lines = [
-      ['Name', 'Designation', 'LT', 'Working days OT (h:mm)', 'Holidays OT (h:mm)', 'Entries waiting for approval'],
+      ['Name', 'Designation', 'Supervisor', 'Working days OT (h:mm)', 'Holidays OT (h:mm)', 'Entries waiting for approval'],
       ...rows.map((r) => [r.name, r.designation, ltOf(r) ? ltName(r.ltId) : '', hm0(r.approvedWorking), hm0(r.approvedHoliday), r.waiting]),
     ];
     const blob = new Blob(['﻿' + lines.map((l) => l.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });

@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { findOverlap, getPeriodId, isFriday, shortTime, slipBreakdown } from '@/lib/ot';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { findOverlap, getPeriodId, getPeriodRange, isFriday, isValidPeriodId, shortTime, slipBreakdown } from '@/lib/ot';
 
 export type SlipActionResult =
   | { ok: true; periodId: string; holidayNotSaved?: boolean }
@@ -111,7 +112,8 @@ export async function createSlip(formData: FormData): Promise<SlipActionResult> 
   const clash = await overlapError(supabase, userId, parsed.row);
   if (clash) return clash;
 
-  const row = { ...parsed.row, user_id: userId, status: 'Pending' };
+  // Saved as a draft: the supervisor sees it once it's sent.
+  const row = { ...parsed.row, user_id: userId, status: 'Draft' };
   let { error } = await supabase.from('overtime_slips').insert(row);
   let holidayNotSaved = false;
   if (missingHolidayColumn(error)) {
@@ -160,6 +162,32 @@ export async function deleteSlip(slipId: string): Promise<{ ok: true } | { ok: f
   if (!data?.length) return { ok: false, error: 'locked' };
   revalidatePath('/[locale]/(app)/dashboard', 'page');
   return { ok: true };
+}
+
+/**
+ * Send a sheet month's drafts to your supervisor. Needs a supervisor chosen
+ * in Settings. Written with the server key, only for the caller's own drafts.
+ */
+export async function sendForApproval(periodId: string): Promise<{ ok: true; sent: number } | { ok: false; error: string }> {
+  const { supabase, userId } = await currentUserId();
+  if (!userId) return { ok: false, error: 'unauthorized' };
+  if (!isValidPeriodId(periodId)) return { ok: false, error: 'invalid' };
+  const { data: me } = await supabase.from('profiles').select('lt_id').eq('id', userId).maybeSingle();
+  if (!me?.lt_id) return { ok: false, error: 'noSupervisor' };
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: 'noServiceKey' };
+  const { start, end } = getPeriodRange(periodId);
+  const { data, error } = await admin
+    .from('overtime_slips')
+    .update({ status: 'Pending', approved_by: null, approved_at: null })
+    .eq('user_id', userId)
+    .eq('status', 'Draft')
+    .gte('date', start)
+    .lte('date', end)
+    .select('id');
+  if (error) return { ok: false, error: error.message };
+  revalidatePath('/[locale]', 'layout');
+  return { ok: true, sent: data?.length ?? 0 };
 }
 
 export async function signOut(formData: FormData) {

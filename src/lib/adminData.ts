@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { isSchoolEmail } from '@/lib/schoolEmail';
+import { isAllowedEmail } from '@/lib/schoolEmail';
 import { titleCase } from '@/lib/text';
 import { getViewer, kindOf } from '@/lib/viewer';
 import type { Role } from '@/lib/roles';
@@ -67,8 +67,8 @@ export async function loadStaff(admin: SupabaseClient, { withCounts = false } = 
         ltId: !isOffice(u.id) && p?.lt_id && roleById.get(p.lt_id) === 'lt' ? p.lt_id : null,
         slips: slipCount.get(u.id) ?? 0,
         role,
-        // Non-school accounts without a role can't sign in any more.
-        blocked: !isSchoolEmail(u.email) && role === 'teacher',
+        // Non-school accounts without a role (and not on the allowed list) can't sign in.
+        blocked: !isAllowedEmail(u.email) && role === 'teacher',
       };
     })
     .sort((a, b) => Number(a.blocked) - Number(b.blocked) || (a.name || a.email).localeCompare(b.name || b.email));

@@ -56,7 +56,8 @@ export default async function AdminPage({
   // out over the approved entries only (the official sheet).
   const byUser = new Map<string, SlipRow[]>();
   for (const s of slips) {
-    if (s.status === 'Rejected') continue;
+    // Drafts aren't sent yet and sent-back entries don't count.
+    if (s.status !== 'Approved' && s.status !== 'Pending') continue;
     byUser.set(s.user_id, [...(byUser.get(s.user_id) ?? []), s]);
   }
   const totals: TotalRow[] = [...byUser.entries()]

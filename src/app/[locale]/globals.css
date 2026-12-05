@@ -155,6 +155,9 @@ body {
   .text-amber-300 { color: #fcd34d; }
   .bg-amber-300\/80 { background-color: rgb(252 211 77 / 0.85); }
   .text-green-700, .text-green-800 { color: #86efac; }
+  /* The yellow "holiday" icon tiles */
+  .text-\[\#7a6f00\] { color: #fde047; }
+  .bg-\[\#fdf301\]\/40 { background-color: rgb(253 243 1 / 0.14); }
   .text-blue-600, .text-blue-800, .text-blue-900, .hover\:text-blue-600:hover { color: #93c5fd; }
   .text-\[\#1a73e8\] { color: #8ab4f8; }
 

@@ -8,25 +8,28 @@ import { Avatar } from '@/components/Avatar';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { Logo } from '@/components/Logo';
 import { SignOutButton } from '@/components/SignOutButton';
-import { HREF, NavIcon, sectionOf } from '@/components/nav/NavTabs';
+import { CountBadge, HREF, NavIcon, sectionOf } from '@/components/nav/NavTabs';
 import school from '@/assets/school.webp';
 import type { Kind } from '@/lib/viewer';
 
 type Item = { key: keyof typeof HREF; label: string };
 
 /**
- * Computers: the office screens' menu down the side (the top header is hidden
+ * Computers: the office screens' (and the LT's Approvals) menu down the side (the top header is hidden
  * there, see globals.css). Phones and tablets keep the header / bottom bar.
  */
 export function AdminSidebar({
   locale,
   kind,
   me,
+  badge = 0,
 }: {
   locale: string;
   kind: Kind;
   /** Who is signed in: a person (admin) or the school office account. */
   me: { name: string; email: string; avatarUrl: string | null };
+  /** Entries waiting for the LT (shown on Approvals). */
+  badge?: number;
 }) {
   const t = useTranslations('Dashboard');
   const section = sectionOf(usePathname());
@@ -36,6 +39,7 @@ export function AdminSidebar({
     { key: 'lts', label: t('navLts') },
     { key: 'staff', label: t('navStaff') },
   ];
+  const lt: Item[] = [{ key: 'team', label: t('navTeam') }];
   const mine: Item[] = [
     { key: 'dashboard', label: t('navDashboard') },
     { key: 'history', label: t('navHistory') },
@@ -54,7 +58,8 @@ export function AdminSidebar({
       >
         {on && <span className="absolute start-0 top-2 bottom-2 w-1 rounded-full bg-[#fdf301]" aria-hidden="true" />}
         <NavIcon name={i.key} className="w-[18px] h-[18px]" />
-        <span className="truncate">{i.label}</span>
+        <span className="truncate flex-1">{i.label}</span>
+        {i.key === 'team' && badge > 0 && <CountBadge n={badge} onDark />}
       </Link>
     );
   };
@@ -68,7 +73,7 @@ export function AdminSidebar({
   return (
     <aside className="hidden lg:flex print:hidden sticky top-0 h-screen w-64 shrink-0 flex-col bg-gradient-to-b from-[#8c1424] via-[#741020] to-[#4f0a13] text-white">
       {/* The school */}
-      <Link href={`/${locale}/admin`} className="flex items-center gap-3 px-5 pt-6 pb-5">
+      <Link href={`/${locale}/${kind === 'lt' ? 'team' : 'admin'}`} className="flex items-center gap-3 px-5 pt-6 pb-5">
         <Logo className="w-11 h-11 shrink-0 drop-shadow" />
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-xs font-semibold text-white/65">{t('schoolName')}</span>
@@ -77,8 +82,8 @@ export function AdminSidebar({
       </Link>
 
       <nav className="flex-1 overflow-y-auto px-3 space-y-6" aria-label="Main">
-        {group(t('sideOffice'), office)}
-        {kind === 'admin' && group(t('sideMine'), mine)}
+        {kind === 'lt' ? group(t('sideLt'), lt) : group(t('sideOffice'), office)}
+        {(kind === 'admin' || kind === 'lt') && group(t('sideMine'), mine)}
         <div className="space-y-0.5">{link({ key: 'settings', label: t('navSettings') })}</div>
       </nav>
 

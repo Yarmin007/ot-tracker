@@ -14,7 +14,10 @@ export async function sheetOwner(supabase: SupabaseClient, myId: string, request
   return { db: admin, userId: requested, other: true };
 }
 
-/** The admin looking at someone else's sheet sees approved entries only. */
-export function approvedOnly<Q extends { eq: (column: string, value: string) => Q }>(query: Q, other: boolean): Q {
-  return other ? query.eq('status', 'Approved') : query;
+/**
+ * The admin looking at someone else's sheet sees approved entries only; on
+ * your own sheet, entries your LT sent back are left off.
+ */
+export function approvedOnly<Q extends { eq: (column: string, value: string) => Q; or: (filters: string) => Q }>(query: Q, other: boolean): Q {
+  return other ? query.eq('status', 'Approved') : query.or('status.is.null,status.neq.Rejected');
 }

@@ -4,12 +4,12 @@ import { InstallApp } from '@/components/InstallApp';
 import Link from 'next/link';
 import { markSheetOpenedFromApp } from '@/lib/sheetNav';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { DeleteFailedModal, DeleteSlipButton } from '@/components/DeleteSubmitButton';
 import { ModalShell, PeriodSelect } from '@/components/DashboardControls';
 import { SlipForm } from '@/components/SlipForm';
-import { createSlip, deleteSlip, updateSlip } from '@/app/[locale]/(app)/dashboard/actions';
+import { createSlip, deleteSlip, sendForApproval, updateSlip } from '@/app/[locale]/(app)/dashboard/actions';
 import { buzz } from '@/lib/haptics';
 import {
   DAY_KEYS,
@@ -34,7 +34,19 @@ export type DashboardSlip = {
   total_hours: number | string;
   reason: string | null;
   is_holiday?: boolean | null;
+  /** Draft (not sent), Pending (sent, waiting for the supervisor), Approved, or Rejected (sent back). */
+  status?: string | null;
 };
+
+const STATUSES = ['Draft', 'Pending', 'Approved', 'Rejected'] as const;
+const statusOf = (status?: string | null) => (STATUSES as readonly string[]).includes(status ?? '') ? (status as (typeof STATUSES)[number]) : 'Draft';
+
+/** Where an entry is with the supervisor. */
+function StatusBadge({ status, label, className = '' }: { status?: string | null; label: (key: string) => string; className?: string }) {
+  const s = statusOf(status);
+  const cls = { Draft: 'bg-gray-100 text-gray-600', Pending: 'bg-amber-100 text-amber-800', Approved: 'bg-green-100 text-green-800', Rejected: 'bg-red-100 text-red-700' }[s];
+  return <span className={`rounded-full text-[11px] font-bold px-2 py-0.5 ${cls} ${className}`}>{label(`status${s}`)}</span>;
+}
 
 /** How long "Undo" is offered after deleting an entry. */
 const UNDO_MS = 5000;
@@ -61,9 +73,12 @@ export function DashboardClient({
   currentPeriodId,
   today,
   holidays = [],
+  supervisor = null,
 }: {
   locale: string;
   slips: DashboardSlip[];
+  /** Who checks this person's overtime (null: not chosen yet). */
+  supervisor?: { name: string } | null;
   currentPeriodId: string;
   /** School holidays set by the admin. */
   holidays?: { date: string; name: string }[];
@@ -198,12 +213,29 @@ export function DashboardClient({
     };
   }, [slips, currentPeriodId, activePeriodId]);
 
-  const totals = otTotals(activeSlips);
+  // Entries the LT sent back don't count (until they're edited and sent again).
+  const activeCounted = useMemo(() => activeSlips.filter((s) => s.status !== 'Rejected'), [activeSlips]);
+  const totals = otTotals(activeCounted);
   // Each day's base hours (2h, 6h on Saturday) are shared by that day's entries (in time order).
-  const breakdowns = useMemo(() => breakdownAll(slips), [slips]);
+  const breakdowns = useMemo(() => breakdownAll(slips.filter((s) => s.status !== 'Rejected')), [slips]);
   // Entries that go on the printed sheet (a Saturday under 6 hours is left off).
-  const onSheet = useMemo(() => new Set(sheetSlips(activeSlips, breakdowns)), [activeSlips, breakdowns]);
+  const onSheet = useMemo(() => new Set(sheetSlips(activeCounted, breakdowns)), [activeCounted, breakdowns]);
   const hasSheet = onSheet.size > 0;
+
+  // Drafts in this sheet month: sent to the supervisor in one go.
+  const router = useRouter();
+  const drafts = activeSlips.filter((s) => statusOf(s.status) === 'Draft').length;
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const send = async () => {
+    setSending(true);
+    setSendError(null);
+    buzz();
+    const r = await sendForApproval(activePeriodId);
+    if (!r.ok) setSendError(r.error === 'noSupervisor' ? t('chooseSupervisorFirst') : t('sendFailed'));
+    router.refresh();
+    setSending(false);
+  };
 
   const shiftPeriod = (delta: number) => {
     const [y, m] = activePeriodId.split('-').map(Number);
@@ -349,6 +381,39 @@ export function DashboardClient({
         )}
       </div>
 
+      {/* Not sent yet: the supervisor only sees entries once they're sent */}
+      {drafts > 0 && (
+        <section className="print:hidden mb-6 rounded-2xl border border-[#991525]/20 bg-white shadow-sm p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <span className="flex items-center gap-3 flex-1 min-w-0">
+            <span className="shrink-0 w-10 h-10 rounded-xl bg-[#991525]/10 text-[#991525] flex items-center justify-center" aria-hidden="true">
+              <svg className="w-5 h-5 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+            </span>
+            <span className="min-w-0">
+              <span className="block font-bold text-gray-900">{t('notSentCount', { count: drafts })}</span>
+              <span className="block text-sm text-gray-500 break-words">
+                {supervisor ? t('supervisorIs', { name: supervisor.name }) : t('noSupervisorYet')}
+              </span>
+            </span>
+          </span>
+          {supervisor ? (
+            <button
+              type="button"
+              onClick={send}
+              disabled={sending}
+              className="shrink-0 flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#991525] text-white text-sm font-bold hover:bg-[#7a111e] disabled:opacity-60 cursor-pointer"
+            >
+              <svg className="w-4.5 h-4.5 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+              {sending ? t('sending') : t('sendForApproval')}
+            </button>
+          ) : (
+            <Link href={`/${locale}/settings`} className="shrink-0 text-center px-5 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-900 text-sm font-bold hover:bg-gray-50">
+              {t('chooseSupervisor')}
+            </Link>
+          )}
+          {sendError && <p role="alert" className="sm:basis-full text-sm font-semibold text-red-700">{sendError}</p>}
+        </section>
+      )}
+
       {/* Phone: slips as cards */}
       <section className="print:hidden lg:hidden mb-6">
         <div className="flex items-baseline justify-between mb-3 px-1">
@@ -376,9 +441,11 @@ export function DashboardClient({
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-500 font-semibold">
                         {t(`days.${DAY_KEYS[parseDateOnly(slip.date).weekday]}`)}
                         {b.holiday && <span className="rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold px-2 py-0.5">{t('holidayBadge')}</span>}
-                        {!onSheet.has(slip) && <span className="rounded-full bg-gray-100 text-gray-600 text-[11px] font-bold px-2 py-0.5">{t('notOnSheet')}</span>}
+                        {slip.status !== 'Rejected' && !onSheet.has(slip) && <span className="rounded-full bg-gray-100 text-gray-600 text-[11px] font-bold px-2 py-0.5">{t('notOnSheet')}</span>}
+                        <StatusBadge status={slip.status} label={t} />
                       </div>
                       <p className="text-gray-900 font-semibold leading-snug mt-0.5 line-clamp-2">{slip.reason}</p>
+                      {slip.status === 'Rejected' && <p className="mt-1 text-xs font-semibold text-red-700">{t('sentBackNote')}</p>}
                     </div>
                     <div className="shrink-0 text-end">
                       <div className={`text-lg font-extrabold ${b.otMinutes ? (b.holiday ? 'text-amber-700' : 'text-[#991525]') : 'text-gray-400'}`}>
@@ -477,9 +544,10 @@ export function DashboardClient({
                         {b.holiday && (
                           <span className="ms-2 inline-block rounded-full bg-amber-100 text-amber-800 text-xs font-bold px-2 py-0.5 align-middle">{t('holidayBadge')}</span>
                         )}
-                        {!onSheet.has(slip) && (
+                        {slip.status !== 'Rejected' && !onSheet.has(slip) && (
                           <span className="ms-2 inline-block rounded-full bg-gray-100 text-gray-600 text-xs font-bold px-2 py-0.5 align-middle">{t('notOnSheet')}</span>
                         )}
+                        <StatusBadge status={slip.status} label={t} className="ms-2 inline-block align-middle" />
                       </td>
                       <td className="border-e border-gray-100 px-4 py-3 text-start text-gray-700 font-medium truncate max-w-[220px]" title={slip.reason ?? ''}>{slip.reason}</td>
 

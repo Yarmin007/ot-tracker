@@ -44,10 +44,11 @@ export default async function SettingsPage({
   // Admins (office or staff) also look after the school holidays here.
   const kind = (await getViewer())?.kind ?? 'staff';
   const personal = kind !== 'office';
+  const isAdmin = kind === 'admin' || kind === 'office';
   const service = createAdminClient();
   const [lts, holidays] = await Promise.all([
     service && personal ? getLts(service) : [],
-    kind !== 'staff' ? getHolidays(supabase) : [],
+    isAdmin ? getHolidays(supabase) : [],
   ]);
   const providers = [...new Set((user?.identities ?? []).map((i) => i.provider))];
 
@@ -77,7 +78,7 @@ export default async function SettingsPage({
 
         <div className="space-y-6 min-w-0 lg:col-start-1 lg:row-start-1">
           {personal && <ProfileForm locale={locale} initial={profile} mode="settings" lts={lts.filter((l) => l.id !== userId)} />}
-          {kind !== 'staff' && <HolidaySettings holidays={holidays} today={todayInMaldives()} />}
+          {isAdmin && <HolidaySettings holidays={holidays} today={todayInMaldives()} />}
           <AccountSettings
             locale={locale}
             email={user?.email ?? ''}

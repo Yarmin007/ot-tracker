@@ -2,7 +2,9 @@ import { getTranslations } from 'next-intl/server';
 import { AppHeader } from '@/components/AppHeader';
 import { AppStatus } from '@/components/AppStatus';
 import { BottomNav } from '@/components/nav/BottomNav';
+import { LiveRefresh } from '@/components/LiveRefresh';
 import { getViewer } from '@/lib/viewer';
+import { countWaiting } from '@/lib/teamData';
 
 /**
  * Shared frame of the Overtime, History and Settings screens. The header and
@@ -20,16 +22,22 @@ export default async function AppLayout({ children, params }: { children: React.
     admin: t('navAdmin'),
     lts: t('navLts'),
     staff: t('navStaff'),
+    team: t('navTeam'),
   };
-  const kind = (await getViewer())?.kind ?? 'staff';
+  const viewer = await getViewer();
+  const kind = viewer?.kind ?? 'staff';
+  // Leading teachers: how many entries wait for them (a count on the menu).
+  const badge = viewer && kind === 'lt' ? await countWaiting(viewer.userId) : 0;
 
   return (
     <div className={`min-h-screen bg-app ${locale === 'dv' ? 'text-base md:text-lg' : 'text-sm'}`}>
-      <AppHeader locale={locale} labels={labels} kind={kind} />
+      <AppHeader locale={locale} labels={labels} kind={kind} badge={badge} />
       <AppStatus offlineText={t('offline')} />
+      {/* Statuses and the supervisor's list update by themselves (not for the office account). */}
+      {kind !== 'office' && <LiveRefresh />}
       {/* Room for the bottom bar on phones. */}
       <div className="pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0">{children}</div>
-      <BottomNav locale={locale} labels={labels} kind={kind} />
+      <BottomNav locale={locale} labels={labels} kind={kind} badge={badge} />
     </div>
   );
 }

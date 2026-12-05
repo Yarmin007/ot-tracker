@@ -15,7 +15,8 @@ export default async function HistoryPage({ params }: { params: Promise<{ locale
   // The office account isn't a person: no personal sheet.
   if ((await getViewer())?.kind === 'office') redirect(`/${locale}/admin`);
 
-  const slips = await fetchAllSlips<SlipTimes>(supabase, userId);
+  // Entries the LT sent back aren't on the sheet.
+  const slips = (await fetchAllSlips<SlipTimes & { status?: string | null }>(supabase, userId)).filter((s) => s.status !== 'Rejected');
 
   return (
     <main className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
