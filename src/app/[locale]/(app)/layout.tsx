@@ -26,8 +26,9 @@ export default async function AppLayout({ children, params }: { children: React.
   };
   const viewer = await getViewer();
   const kind = viewer?.kind ?? 'staff';
-  // Leading teachers: how many entries wait for them (a count on the menu).
-  const badge = viewer && kind === 'lt' ? await countWaiting(viewer.userId) : 0;
+  // Supervisors: how many entries wait for them (a count on the menu). Not
+  // awaited: the page shows straight away and the number follows.
+  const badge = viewer && kind === 'lt' ? countWaiting(viewer.userId) : undefined;
 
   return (
     <div className={`min-h-screen bg-app ${locale === 'dv' ? 'text-base md:text-lg' : 'text-sm'}`}>

@@ -13,7 +13,7 @@ import type { Kind } from '@/lib/viewer';
  * picture): the sections are in the bottom bar and the language switch is in
  * Settings. Tablets and computers also show the tabs, language and sign-out.
  */
-export async function AppHeader({ locale, labels, kind, badge = 0 }: { locale: string; labels: NavLabels; kind: Kind; badge?: number }) {
+export async function AppHeader({ locale, labels, kind, badge }: { locale: string; labels: NavLabels; kind: Kind; badge?: Promise<number> }) {
   const office = kind === 'office';
   const t = await getTranslations({ locale, namespace: 'Dashboard' });
 

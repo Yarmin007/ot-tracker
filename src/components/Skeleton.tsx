@@ -103,3 +103,36 @@ export function SettingsSkeleton() {
     </Frame>
   );
 }
+
+/** Office dashboard, Supervisors, Staff and Approvals: title, number cards, a list. */
+export function OfficeSkeleton() {
+  return (
+    <Frame className="max-w-[1600px] lg:px-8">
+      <div className="flex items-end justify-between gap-4 mb-6">
+        <Bar className="w-56 h-9" />
+        <Bar className="hidden sm:block w-72 h-14 rounded-xl" />
+      </div>
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        {[0, 1, 2, 3].map((i) => (
+          <Card key={i} className="p-4 sm:p-5 space-y-3">
+            <Bar className="w-28 h-4" />
+            <Bar className="w-20 h-8" />
+            <Bar className="w-24 h-3" />
+          </Card>
+        ))}
+      </div>
+      <Card className="divide-y divide-gray-100">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className="p-4 sm:p-5 flex items-center gap-3">
+            <Bar className="w-10 h-10 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <Bar className="w-44 h-4" />
+              <Bar className="w-28 h-3" />
+            </div>
+            <Bar className="w-16 h-5" />
+          </div>
+        ))}
+      </Card>
+    </Frame>
+  );
+}

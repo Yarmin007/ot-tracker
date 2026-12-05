@@ -10,15 +10,12 @@ export default async function TeamLayout({ children, params }: { children: React
   const { locale } = await params;
   const viewer = await getViewer();
   let me = { name: '', email: viewer?.email ?? '', avatarUrl: null as string | null };
-  let badge = 0;
   if (viewer) {
-    const [{ data }, waiting] = await Promise.all([
-      viewer.supabase.from('profiles').select('full_name, avatar_url').eq('id', viewer.userId).maybeSingle(),
-      viewer.kind === 'lt' ? countWaiting(viewer.userId) : 0,
-    ]);
+    const { data } = await viewer.supabase.from('profiles').select('full_name, avatar_url').eq('id', viewer.userId).maybeSingle();
     me = { ...me, name: data?.full_name ?? '', avatarUrl: data?.avatar_url ?? null };
-    badge = waiting;
   }
+  // Not awaited: the number follows the page.
+  const badge = viewer?.kind === 'lt' ? countWaiting(viewer.userId) : undefined;
 
   return (
     <div data-admin-shell className="lg:flex lg:items-start">

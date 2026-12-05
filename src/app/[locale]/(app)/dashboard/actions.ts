@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { findOverlap, getPeriodId, getPeriodRange, isFriday, isValidPeriodId, shortTime, slipBreakdown } from '@/lib/ot';
+import { findOverlap, getPeriodId, isFriday, shortTime, slipBreakdown } from '@/lib/ot';
 
 export type SlipActionResult =
   | { ok: true; periodId: string; holidayNotSaved?: boolean }
@@ -165,25 +165,21 @@ export async function deleteSlip(slipId: string): Promise<{ ok: true } | { ok: f
 }
 
 /**
- * Send a sheet month's drafts to your supervisor. Needs a supervisor chosen
- * in Settings. Written with the server key, only for the caller's own drafts.
+ * Send all your drafts to your supervisor. Needs a supervisor chosen in
+ * Settings. Written with the server key, only for the caller's own drafts.
  */
-export async function sendForApproval(periodId: string): Promise<{ ok: true; sent: number } | { ok: false; error: string }> {
+export async function sendForApproval(): Promise<{ ok: true; sent: number } | { ok: false; error: string }> {
   const { supabase, userId } = await currentUserId();
   if (!userId) return { ok: false, error: 'unauthorized' };
-  if (!isValidPeriodId(periodId)) return { ok: false, error: 'invalid' };
   const { data: me } = await supabase.from('profiles').select('lt_id').eq('id', userId).maybeSingle();
   if (!me?.lt_id) return { ok: false, error: 'noSupervisor' };
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: 'noServiceKey' };
-  const { start, end } = getPeriodRange(periodId);
   const { data, error } = await admin
     .from('overtime_slips')
     .update({ status: 'Pending', approved_by: null, approved_at: null })
     .eq('user_id', userId)
     .eq('status', 'Draft')
-    .gte('date', start)
-    .lte('date', end)
     .select('id');
   if (error) return { ok: false, error: error.message };
   revalidatePath('/[locale]', 'layout');

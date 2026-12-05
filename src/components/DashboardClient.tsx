@@ -222,16 +222,16 @@ export function DashboardClient({
   const onSheet = useMemo(() => new Set(sheetSlips(activeCounted, breakdowns)), [activeCounted, breakdowns]);
   const hasSheet = onSheet.size > 0;
 
-  // Drafts in this sheet month: sent to the supervisor in one go.
+  // Entries not sent yet (any month): sent to the supervisor in one go.
   const router = useRouter();
-  const drafts = activeSlips.filter((s) => statusOf(s.status) === 'Draft').length;
+  const drafts = slips.filter((s) => statusOf(s.status) === 'Draft').length;
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const send = async () => {
     setSending(true);
     setSendError(null);
     buzz();
-    const r = await sendForApproval(activePeriodId);
+    const r = await sendForApproval();
     if (!r.ok) setSendError(r.error === 'noSupervisor' ? t('chooseSupervisorFirst') : t('sendFailed'));
     router.refresh();
     setSending(false);
@@ -465,7 +465,8 @@ export function DashboardClient({
                         className="w-10 h-10 rounded-xl text-gray-500 hover:bg-gray-100 hover:text-blue-600 flex items-center justify-center cursor-pointer">
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                       </button>
-                      <DeleteSlipButton label={t('delete')} onDelete={() => requestDelete(slip.id)} />
+                      {/* Approved entries are part of the pay record: they can't be deleted. */}
+                      {statusOf(slip.status) !== 'Approved' && <DeleteSlipButton label={t('delete')} onDelete={() => requestDelete(slip.id)} />}
                     </div>
                   </div>
                 </li>
@@ -575,7 +576,8 @@ export function DashboardClient({
                           >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                           </button>
-                          <DeleteSlipButton label={t('delete')} onDelete={() => requestDelete(slip.id)} />
+                          {/* Approved entries are part of the pay record: they can't be deleted. */}
+                      {statusOf(slip.status) !== 'Approved' && <DeleteSlipButton label={t('delete')} onDelete={() => requestDelete(slip.id)} />}
                         </div>
                       </td>
                     </tr>

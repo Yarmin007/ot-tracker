@@ -8,7 +8,7 @@ import { Avatar } from '@/components/Avatar';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { Logo } from '@/components/Logo';
 import { SignOutButton } from '@/components/SignOutButton';
-import { CountBadge, HREF, NavIcon, sectionOf } from '@/components/nav/NavTabs';
+import { HREF, LiveCount, NavIcon, sectionOf } from '@/components/nav/NavTabs';
 import school from '@/assets/school.webp';
 import type { Kind } from '@/lib/viewer';
 
@@ -22,14 +22,14 @@ export function AdminSidebar({
   locale,
   kind,
   me,
-  badge = 0,
+  badge,
 }: {
   locale: string;
   kind: Kind;
   /** Who is signed in: a person (admin) or the school office account. */
   me: { name: string; email: string; avatarUrl: string | null };
   /** Entries waiting for the LT (shown on Approvals). */
-  badge?: number;
+  badge?: Promise<number>;
 }) {
   const t = useTranslations('Dashboard');
   const section = sectionOf(usePathname());
@@ -59,7 +59,7 @@ export function AdminSidebar({
         {on && <span className="absolute start-0 top-2 bottom-2 w-1 rounded-full bg-[#fdf301]" aria-hidden="true" />}
         <NavIcon name={i.key} className="w-[18px] h-[18px]" />
         <span className="truncate flex-1">{i.label}</span>
-        {i.key === 'team' && badge > 0 && <CountBadge n={badge} onDark />}
+        {i.key === 'team' && <LiveCount count={badge} onDark />}
       </Link>
     );
   };

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { CountBadge, NavIcon, sectionOf, type NavLabels } from '@/components/nav/NavTabs';
+import { LiveCount, NavIcon, sectionOf, type NavLabels } from '@/components/nav/NavTabs';
 import type { Kind } from '@/lib/viewer';
 
 /**
@@ -11,7 +11,7 @@ import type { Kind } from '@/lib/viewer';
  * adds an entry, with one tab on each side. Settings opens from the profile
  * photo in the header; the OT sheet from the Overtime screen's button.
  */
-export function BottomNav({ locale, labels, kind, badge = 0 }: { locale: string; labels: NavLabels; kind: Kind; badge?: number }) {
+export function BottomNav({ locale, labels, kind, badge }: { locale: string; labels: NavLabels; kind: Kind; badge?: Promise<number> }) {
   const section = sectionOf(usePathname());
   const router = useRouter();
 
@@ -42,7 +42,7 @@ export function BottomNav({ locale, labels, kind, badge = 0 }: { locale: string;
       >
         <span className="relative">
           <NavIcon name={key} className="w-6 h-6" />
-          {key === 'team' && badge > 0 && <CountBadge n={badge} className="absolute -top-1.5 start-3.5 ring-2 ring-white" />}
+          {key === 'team' && <LiveCount count={badge} className="absolute -top-1.5 start-3.5 ring-2 ring-white" />}
         </span>
         <span className="max-w-full truncate leading-tight">{label}</span>
       </Link>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense, use } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Kind } from '@/lib/viewer';
@@ -40,6 +41,23 @@ export const CountBadge = ({ n, className = '', onDark = false }: { n: number; c
   </span>
 );
 
+/**
+ * The waiting count, filled in when it arrives: the page doesn't wait for it.
+ * `count` is a promise started on the server.
+ */
+export function LiveCount({ count, className = '', onDark = false }: { count?: Promise<number>; className?: string; onDark?: boolean }) {
+  if (!count) return null;
+  return (
+    <Suspense fallback={null}>
+      <CountFrom count={count} className={className} onDark={onDark} />
+    </Suspense>
+  );
+}
+function CountFrom({ count, className, onDark }: { count: Promise<number>; className: string; onDark: boolean }) {
+  const n = use(count);
+  return n > 0 ? <CountBadge n={n} className={className} onDark={onDark} /> : null;
+}
+
 /** Which main section a path belongs to ("/en/admin/lts" -> "lts"). */
 export const sectionOf = (pathname: string) => {
   const [, , first = '', second = ''] = pathname.split('/');
@@ -55,7 +73,7 @@ export const SECTIONS: Record<Kind, (keyof typeof ICONS)[]> = {
 };
 
 /** The section tabs in the header (tablets and computers). */
-export function NavTabs({ locale, labels, kind, badge = 0 }: { locale: string; labels: NavLabels; kind: Kind; badge?: number }) {
+export function NavTabs({ locale, labels, kind, badge }: { locale: string; labels: NavLabels; kind: Kind; badge?: Promise<number> }) {
   const section = sectionOf(usePathname());
   const tabs = SECTIONS[kind].map((key) => ({ key, href: `/${locale}/${HREF[key]}`, label: labels[key] }));
   // Many tabs: icons only on mid-size screens, words from wide screens up.
@@ -76,7 +94,7 @@ export function NavTabs({ locale, labels, kind, badge = 0 }: { locale: string; l
           >
             <NavIcon name={tab.key} />
             <span className={crowded ? 'hidden xl:inline' : ''}>{tab.label}</span>
-            {tab.key === 'team' && badge > 0 && <CountBadge n={badge} />}
+            {tab.key === 'team' && <LiveCount count={badge} />}
           </Link>
         );
       })}
