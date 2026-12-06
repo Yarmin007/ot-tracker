@@ -70,6 +70,57 @@
   .rise { animation: none; }
 }
 
+/* ---- Staff home screen ---- */
+/* Cards rise in one after another (--i = place in the queue). */
+@keyframes home-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.home-in { animation: home-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+/* Entries in a card follow a little later. */
+@keyframes row-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.row-in { animation: row-in 0.4s ease-out both; animation-delay: calc(180ms + var(--i, 0) * 50ms); }
+/* A deleted entry shrinks away; the sent card lifts away. */
+@keyframes row-out { to { opacity: 0; transform: scale(0.96); } }
+.row-out { animation: row-out 0.22s ease-in forwards; pointer-events: none; }
+@keyframes card-out { to { opacity: 0; transform: translateY(-10px) scale(0.97); } }
+.card-out { animation: card-out 0.35s ease-in forwards; pointer-events: none; }
+/* Bars fill from the start side. */
+@keyframes grow-x { from { transform: scaleX(0); } }
+.grow-x { transform-origin: left; animation: grow-x 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.25s both; }
+[dir="rtl"] .grow-x { transform-origin: right; }
+/* "Sent back" dot: a soft pulse. */
+@keyframes soft-ping {
+  0% { box-shadow: 0 0 0 0 rgb(220 38 38 / 0.55); }
+  70%, 100% { box-shadow: 0 0 0 7px rgb(220 38 38 / 0); }
+}
+.dot-ping { animation: soft-ping 1.8s ease-out infinite; }
+/* Send button: a light sweep now and then. */
+@keyframes shine {
+  0% { transform: translateX(-150%) skewX(-20deg); }
+  45%, 100% { transform: translateX(450%) skewX(-20deg); }
+}
+.shine { position: relative; overflow: hidden; isolation: isolate; }
+.shine::after {
+  content: ''; position: absolute; inset: 0 auto 0 0; width: 30%; z-index: -1;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.7), transparent);
+  animation: shine 3.4s ease-in-out 1.2s infinite;
+}
+/* "Sent ✓" tick. */
+@keyframes pop {
+  0% { transform: scale(0.5); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.pop { animation: pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+@media (prefers-reduced-motion: reduce) {
+  .home-in, .row-in, .row-out, .card-out, .grow-x, .dot-ping, .pop { animation: none; }
+  .shine::after { display: none; }
+}
+
 /* Email addresses: the device font even in Dhivehi (Faruma's full stop looks like a dash). */
 .font-latin { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
 

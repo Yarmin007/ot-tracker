@@ -12,12 +12,12 @@ const trashPath =
  * offered for a few seconds (handled by the list, see DashboardClient), so
  * there's no "are you sure?" step.
  */
-export function DeleteSlipButton({ label, onDelete }: { label: string; onDelete: () => void }) {
+export function DeleteSlipButton({ label, onDelete, className = 'text-gray-400 hover:text-red-600 hover:bg-red-50' }: { label: string; onDelete: () => void; className?: string }) {
   return (
     <button
       type="button"
       onClick={onDelete}
-      className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+      className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${className}`}
       title={label}
       aria-label={label}
     >

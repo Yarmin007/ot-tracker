@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { titleCase } from '@/lib/text';
+import { hiddenFor } from '@/lib/testAccounts';
 
 type Supabase = SupabaseClient;
 export type Role = 'teacher' | 'lt' | 'admin';
@@ -32,11 +33,12 @@ export type LtOption = { id: string; name: string; designation: string; avatarUr
 
 /**
  * Everyone who is an LT, for "choose your LT" lists. Needs the service-role
- * client (people can't read others' roles).
+ * client (people can't read others' roles). Test accounts are only listed for
+ * other test accounts.
  */
-export async function getLts(admin: Supabase): Promise<LtOption[]> {
-  const { data: roles } = await admin.from('user_roles').select('user_id').eq('role', 'lt');
-  const ids = (roles ?? []).map((r) => r.user_id as string);
+export async function getLts(admin: Supabase, viewerId: string): Promise<LtOption[]> {
+  const [{ data: roles }, hide] = await Promise.all([admin.from('user_roles').select('user_id').eq('role', 'lt'), hiddenFor(admin, viewerId)]);
+  const ids = (roles ?? []).map((r) => r.user_id as string).filter((id) => !hide.has(id));
   if (!ids.length) return [];
   const { data: profiles } = await admin.from('profiles').select('id, full_name, designation, avatar_url').in('id', ids);
   return ids

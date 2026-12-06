@@ -24,7 +24,7 @@ export default async function DashboardPage({
 
   // One query for all slips; switching periods and the add/edit windows are
   // handled in the browser, so they need no further round trips.
-  const [slips, holidays, supervisor] = await Promise.all([fetchAllSlips<DashboardSlip>(supabase, userId), getHolidays(supabase), getSupervisor(supabase, userId)]);
+  const [slips, holidays, { firstName, supervisor }] = await Promise.all([fetchAllSlips<DashboardSlip>(supabase, userId), getHolidays(supabase), getPeople(supabase, userId)]);
 
   return (
     <main className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
@@ -35,16 +35,18 @@ export default async function DashboardPage({
           today={todayInMaldives()}
           holidays={holidays}
           supervisor={supervisor}
+          firstName={firstName}
         />
     </main>
   );
 }
 
-/** Who checks this person's overtime (their name is read with the server key). */
-async function getSupervisor(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
-  const { data: me } = await supabase.from('profiles').select('lt_id').eq('id', userId).maybeSingle();
-  if (!me?.lt_id) return null;
+/** The person's first name (for the greeting) and who checks their overtime (read with the server key). */
+async function getPeople(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
+  const { data: me } = await supabase.from('profiles').select('full_name, lt_id').eq('id', userId).maybeSingle();
+  const firstName = (me?.full_name ?? '').trim().split(/\s+/)[0] ?? '';
+  if (!me?.lt_id) return { firstName, supervisor: null };
   const admin = createAdminClient();
   const { data } = admin ? await admin.from('profiles').select('full_name').eq('id', me.lt_id).maybeSingle() : { data: null };
-  return { name: data?.full_name?.trim() || '' };
+  return { firstName, supervisor: { name: data?.full_name?.trim() || '' } };
 }

@@ -23,14 +23,14 @@ export default async function AdminPage({
 }) {
   const { locale } = await params;
   const { period: periodParam } = await searchParams;
-  const { admin } = await requireAdmin(locale);
+  const { admin, myId } = await requireAdmin(locale);
   const currentPeriod = getPeriodId(todayInMaldives());
   const period = isValidPeriodId(periodParam) ? periodParam : currentPeriod;
-  const [{ staff, ltReady, isOffice }, holidays] = await Promise.all([loadStaff(admin), getHolidays(admin)]);
+  const [{ staff, ltReady, isOffice, hidden }, holidays] = await Promise.all([loadStaff(admin, { viewerId: myId }), getHolidays(admin)]);
 
   const { start, end } = getPeriodRange(period);
-  // The office account isn't a person: its entries (if any) don't count.
-  const notAdmin = (s: { user_id: string }) => !isOffice(s.user_id);
+  // The office account isn't a person: its entries (if any) don't count. Nor do test accounts (for real staff).
+  const notAdmin = (s: { user_id: string }) => !isOffice(s.user_id) && !hidden(s.user_id);
 
   // The chosen sheet month's entries. Read in pages: a request stops at 1000 rows.
   const slips: SlipRow[] = [];

@@ -42,12 +42,13 @@ export default async function SettingsPage({
   const user = userData.user;
   // The office account has no personal sheet, so no profile, signature or reminders.
   // Admins (office or staff) also look after the school holidays here.
-  const kind = (await getViewer())?.kind ?? 'staff';
+  const viewer = await getViewer();
+  const kind = viewer?.kind ?? 'staff';
   const personal = kind !== 'office';
   const isAdmin = kind === 'admin' || kind === 'office';
   const service = createAdminClient();
   const [lts, holidays] = await Promise.all([
-    service && personal ? getLts(service) : [],
+    service && personal && viewer ? getLts(service, viewer.userId) : [],
     isAdmin ? getHolidays(supabase) : [],
   ]);
   const providers = [...new Set((user?.identities ?? []).map((i) => i.provider))];

@@ -6,6 +6,7 @@ import { titleCase } from '@/lib/text';
 import { getViewer, kindOf } from '@/lib/viewer';
 import type { Role } from '@/lib/roles';
 import type { StaffRow } from '@/components/admin/shared';
+import { isTestUser } from '@/lib/testAccounts';
 
 export const PAGE = 1000; // Supabase returns at most 1000 rows per request
 
@@ -21,10 +22,11 @@ export async function requireAdmin(locale: string) {
 
 /**
  * Everyone who has signed up, with profile, role and LT. `withCounts` also
- * counts each person's entries (for the Staff page).
+ * counts each person's entries (for the Staff page). Test accounts are left
+ * out unless `viewerId` is one of them (`hidden` tells which ids those are).
  */
-export async function loadStaff(admin: SupabaseClient, { withCounts = false } = {}) {
-  const users: { id: string; email?: string }[] = [];
+export async function loadStaff(admin: SupabaseClient, { withCounts = false, viewerId }: { withCounts?: boolean; viewerId: string }) {
+  const users: { id: string; email?: string; app_metadata?: Record<string, unknown> }[] = [];
   for (let page = 1; ; page++) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: PAGE });
     if (error) throw new Error(error.message);
@@ -40,6 +42,9 @@ export async function loadStaff(admin: SupabaseClient, { withCounts = false } = 
   const profileById = new Map(profiles.map((p) => [p.id, p]));
   const roleById = new Map((roles ?? []).map((r) => [r.user_id as string, r.role as Role]));
   const emailById = new Map(users.map((u) => [u.id, u.email]));
+  const testIds = new Set(users.filter((u) => isTestUser({ app_metadata: u.app_metadata ?? {} })).map((u) => u.id));
+  const hiddenIds: ReadonlySet<string> = testIds.has(viewerId) ? new Set() : testIds;
+  const hidden = (id: string) => hiddenIds.has(id);
   /** The office account isn't a person: no overtime, no LT. */
   const isOffice = (id: string) => kindOf(roleById.get(id) ?? 'teacher', emailById.get(id)) === 'office';
 
@@ -54,6 +59,7 @@ export async function loadStaff(admin: SupabaseClient, { withCounts = false } = 
   }
 
   const staff: StaffRow[] = users
+    .filter((u) => !hidden(u.id))
     .map((u) => {
       const p = profileById.get(u.id);
       const role = roleById.get(u.id) ?? 'teacher';
@@ -64,7 +70,7 @@ export async function loadStaff(admin: SupabaseClient, { withCounts = false } = 
         designation: titleCase(p?.designation),
         avatarUrl: p?.avatar_url ?? null,
         office: isOffice(u.id),
-        ltId: !isOffice(u.id) && p?.lt_id && roleById.get(p.lt_id) === 'lt' ? p.lt_id : null,
+        ltId: !isOffice(u.id) && p?.lt_id && roleById.get(p.lt_id) === 'lt' && !hidden(p.lt_id) ? p.lt_id : null,
         slips: slipCount.get(u.id) ?? 0,
         role,
         // Non-school accounts without a role (and not on the allowed list) can't sign in.
@@ -73,5 +79,5 @@ export async function loadStaff(admin: SupabaseClient, { withCounts = false } = 
     })
     .sort((a, b) => Number(a.blocked) - Number(b.blocked) || (a.name || a.email).localeCompare(b.name || b.email));
 
-  return { staff, ltReady, isOffice };
+  return { staff, ltReady, isOffice, hidden };
 }

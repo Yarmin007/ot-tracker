@@ -76,7 +76,7 @@ export async function saveProfile(formData: FormData): Promise<ProfileResult> {
   if (formData.has('ltId')) {
     const ltId = String(formData.get('ltId') ?? '');
     const admin = createAdminClient();
-    const valid = !ltId || (ltId !== userId && !!admin && (await getLts(admin)).some((l) => l.id === ltId));
+    const valid = !ltId || (ltId !== userId && !!admin && (await getLts(admin, userId)).some((l) => l.id === ltId));
     if (valid) {
       const { error: ltError } = await supabase.from('profiles').update({ lt_id: ltId || null }).eq('id', userId);
       if (ltError && !missingLtColumn(ltError)) return { ok: false, error: ltError.message };

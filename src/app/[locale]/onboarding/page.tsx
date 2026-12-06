@@ -19,7 +19,7 @@ export default async function OnboardingPage({ params }: { params: Promise<{ loc
 
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
   const service = createAdminClient();
-  const lts = service ? (await getLts(service)).filter((l) => l.id !== userId) : [];
+  const lts = service ? (await getLts(service, userId)).filter((l) => l.id !== userId) : [];
 
   return (
     <div className={`min-h-screen bg-app ${locale === 'dv' ? 'text-base md:text-lg' : 'text-sm'}`}>

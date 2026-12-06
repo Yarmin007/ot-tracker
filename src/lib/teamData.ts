@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { titleCase } from '@/lib/text';
 import { getViewer } from '@/lib/viewer';
+import { hiddenFor } from '@/lib/testAccounts';
 
 export const PAGE = 1000; // Supabase returns at most 1000 rows per request
 
@@ -24,10 +25,13 @@ export async function requireLt(locale: string) {
 
 /** The staff who have chosen this LT (or been put under them by the office). */
 export async function loadTeam(admin: SupabaseClient, ltId: string): Promise<TeamMember[]> {
-  const { data, error } = await admin.from('profiles').select('id, full_name, designation, avatar_url').eq('lt_id', ltId);
+  const [{ data, error }, hide] = await Promise.all([
+    admin.from('profiles').select('id, full_name, designation, avatar_url').eq('lt_id', ltId),
+    hiddenFor(admin, ltId),
+  ]);
   if (error) return [];
   return (data ?? [])
-    .filter((p) => p.id !== ltId)
+    .filter((p) => p.id !== ltId && !hide.has(p.id))
     .map((p) => ({ id: p.id, name: p.full_name?.trim() || '', designation: titleCase(p.designation), avatarUrl: p.avatar_url ?? null }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
