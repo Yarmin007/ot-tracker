@@ -25,6 +25,8 @@ import {
   splitMinutes,
 } from '@/lib/ot';
 import { Duration } from '@/components/Duration';
+import { useCountUp } from '@/lib/useCountUp';
+import { HelloHeader } from '@/components/HelloHeader';
 
 export type DashboardSlip = {
   id: string;
@@ -40,29 +42,6 @@ export type DashboardSlip = {
 
 const STATUSES = ['Draft', 'Pending', 'Approved', 'Rejected'] as const;
 const statusOf = (status?: string | null) => (STATUSES as readonly string[]).includes(status ?? '') ? (status as (typeof STATUSES)[number]) : 'Draft';
-
-/** A number that runs up (or down) to its new value instead of jumping. */
-function useCountUp(target: number, ms = 800) {
-  // Starts at 1 minute, not 0 (0 would flash "no overtime").
-  const [shown, setShown] = useState(() => Math.min(target, 1));
-  const from = useRef(shown);
-  useEffect(() => {
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const start = performance.now();
-    const a = from.current;
-    let id = 0;
-    const tick = (now: number) => {
-      const k = still ? 1 : Math.min(1, (now - start) / ms);
-      const v = a + (target - a) * (1 - Math.pow(1 - k, 3));
-      from.current = v;
-      setShown(v);
-      if (k < 1) id = requestAnimationFrame(tick);
-    };
-    id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
-  }, [target, ms]);
-  return Math.round(shown);
-}
 
 /** How long "Undo" is offered after deleting an entry. */
 const UNDO_MS = 5000;
@@ -296,11 +275,6 @@ export function DashboardClient({
     closeModal(periodId === activePeriodId ? {} : { period: periodId });
   };
 
-  // Days until the current sheet closes (on the 15th).
-  const daysLeft = activePeriodId === currentPeriodId && today
-    ? Math.max(0, Math.round((Date.parse(getPeriodRange(currentPeriodId).end) - Date.parse(today)) / 86_400_000))
-    : null;
-
   // To do (any month): entries sent back, and entries not sent yet.
   const rejected = slips.filter((s) => statusOf(s.status) === 'Rejected');
   const draftList = slips.filter((s) => statusOf(s.status) === 'Draft');
@@ -344,7 +318,7 @@ export function DashboardClient({
       >
         <span className={`shrink-0 w-13 text-center rounded-xl py-1 ${red ? 'bg-white/15' : b.holiday ? 'bg-amber-50 text-amber-800' : 'bg-gray-100 text-gray-900'}`}>
           <span className="block text-lg font-extrabold leading-tight">{day}</span>
-          <span className={`block text-[10.5px] font-semibold truncate px-0.5 ${red ? 'text-white/75' : 'text-gray-500'}`}>{t(`days.${DAY_KEYS[weekday]}`)}</span>
+          <span className={`block text-[10.5px] font-semibold truncate px-0.5 ${red ? 'text-white/75' : 'text-gray-500'}`}>{t(`daysShort.${DAY_KEYS[weekday]}`)}</span>
         </span>
         <span className="flex-1 min-w-0">
           <span className={`block font-bold leading-snug truncate ${red ? '' : 'text-gray-900'}`}>{slip.reason}</span>
@@ -395,6 +369,30 @@ export function DashboardClient({
 
   return (
     <>
+      {/* Hello, which sheet (tap to change), and when it closes */}
+      <HelloHeader
+        title={firstName ? t('hello', { name: firstName }) : t('claimedHours')}
+        periods={periods}
+        value={activePeriodId}
+        onChange={(id) => setParams({ period: id })}
+        labelOf={periodLabel}
+        currentPeriodId={currentPeriodId}
+        today={today ?? null}
+        actions={
+          <>
+              <button
+                type="button"
+                onClick={() => openModal({ modal: 'add', editId: null })}
+                className="flex items-center gap-2 bg-[#991525] text-white px-4 py-2.5 rounded-xl font-bold hover:bg-[#7a111e] cursor-pointer"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+                {t('addTitle')}
+              </button>
+            {viewSheet('px-4 py-2.5')}
+          </>
+        }
+      />
+
       {isSubmissionDay && (
         <div role="status" className="print:hidden mb-6 rounded-2xl border border-[#991525]/20 bg-white shadow-sm p-4 flex flex-col sm:flex-row sm:items-center gap-3">
           <span className="flex items-center gap-3 flex-1">
@@ -434,40 +432,6 @@ export function DashboardClient({
         </div>
       )}
 
-      {/* Hello, which sheet (tap to change), and when it closes */}
-      <div className="home-in print:hidden mb-4 flex flex-wrap items-end justify-between gap-3 px-1">
-        <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 truncate">{firstName ? t('hello', { name: firstName }) : t('claimedHours')}</h1>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm font-semibold text-gray-500">
-            <span>{t('sheetLabel')}</span>
-            <label className="relative inline-flex items-center gap-1 text-gray-900 cursor-pointer">
-              <select
-                aria-label={t('selectPeriod')}
-                value={activePeriodId}
-                onChange={(e) => setParams({ period: e.target.value })}
-                className="appearance-none bg-transparent font-bold pe-4 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#991525]/30 rounded"
-              >
-                {periods.map((id) => <option key={id} value={id}>{periodLabel(id)}</option>)}
-              </select>
-              <svg className="pointer-events-none absolute end-0 w-3.5 h-3.5 text-gray-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
-            </label>
-            {daysLeft !== null && <span>· {t('closesIn', { count: daysLeft })}</span>}
-          </div>
-        </div>
-        {/* Computers: add and view the sheet up here */}
-        <div className="hidden md:flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => openModal({ modal: 'add', editId: null })}
-            className="flex items-center gap-2 bg-[#991525] text-white px-4 py-2.5 rounded-xl font-bold hover:bg-[#7a111e] cursor-pointer"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-            {t('addTitle')}
-          </button>
-          {viewSheet('px-4 py-2.5')}
-        </div>
-      </div>
-
       <div key={activePeriodId} className="print:hidden grid grid-cols-1 lg:grid-cols-2 gap-x-6 items-start mb-8">
         {/* ---- To do (phones: after the summary) ---- */}
         <div className="flex flex-col gap-3 min-w-0 order-2 lg:order-1">
@@ -506,7 +470,7 @@ export function DashboardClient({
                   disabled={sending}
                   className="shine w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#fdf301] text-[#4f0a13] text-base font-extrabold hover:brightness-95 transition active:scale-[0.98] disabled:opacity-60 cursor-pointer"
                 >
-                  {sending ? t('sending') : supervisor.name ? t('sendTo', { name: supervisor.name }) : t('sendForApproval')}
+                  {sending ? t('sending') : t('sendForApproval')}
                 </button>
               ) : (
                 <Link href={`/${locale}/settings`} className="block w-full text-center px-5 py-3 rounded-xl bg-white text-[#991525] text-base font-extrabold hover:bg-white/90">

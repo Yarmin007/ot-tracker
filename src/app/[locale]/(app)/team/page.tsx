@@ -31,7 +31,8 @@ export default async function TeamPage({
   const period = isValidPeriodId(periodParam) ? periodParam : currentPeriod;
   const { start, end } = getPeriodRange(period);
 
-  const team = await loadTeam(admin, myId);
+  const [team, { data: me }] = await Promise.all([loadTeam(admin, myId), admin.from('profiles').select('full_name').eq('id', myId).maybeSingle()]);
+  const firstName = (me?.full_name ?? '').trim().split(/\s+/)[0] ?? '';
   const ids = team.map((m) => m.id);
 
   /** Team entries matching a filter, read in pages (a request stops at 1000 rows). */
@@ -94,7 +95,7 @@ export default async function TeamPage({
 
   return (
     <main className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-      <TeamReview locale={locale} team={totals} entries={entries} period={period} currentPeriod={currentPeriod} today={today} />
+      <TeamReview locale={locale} team={totals} entries={entries} period={period} currentPeriod={currentPeriod} today={today} firstName={firstName} />
     </main>
   );
 }

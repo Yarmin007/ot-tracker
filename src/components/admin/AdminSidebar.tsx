@@ -1,21 +1,20 @@
 "use client";
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { MONTH_KEYS, getPeriodId, getPeriodRange, todayInMaldives } from '@/lib/ot';
 import { Avatar } from '@/components/Avatar';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { Logo } from '@/components/Logo';
 import { SignOutButton } from '@/components/SignOutButton';
 import { HREF, LiveCount, NavIcon, sectionOf } from '@/components/nav/NavTabs';
-import school from '@/assets/school.webp';
 import type { Kind } from '@/lib/viewer';
 
 type Item = { key: keyof typeof HREF; label: string };
 
 /**
- * Computers: the office screens' (and the LT's Approvals) menu down the side (the top header is hidden
+ * Computers: the menu down the side (office screens, supervisors and staff) (the top header is hidden
  * there, see globals.css). Phones and tablets keep the header / bottom bar.
  */
 export function AdminSidebar({
@@ -32,6 +31,7 @@ export function AdminSidebar({
   badge?: Promise<number>;
 }) {
   const t = useTranslations('Dashboard');
+  const to = useTranslations('Overtime');
   const section = sectionOf(usePathname());
 
   const office: Item[] = [
@@ -73,7 +73,7 @@ export function AdminSidebar({
   return (
     <aside className="hidden lg:flex print:hidden sticky top-0 h-screen w-64 shrink-0 flex-col bg-gradient-to-b from-[#8c1424] via-[#741020] to-[#4f0a13] text-white">
       {/* The school */}
-      <Link href={`/${locale}/${kind === 'lt' ? 'team' : 'admin'}`} className="flex items-center gap-3 px-5 pt-6 pb-5">
+      <Link href={`/${locale}/${kind === 'lt' ? 'team' : kind === 'staff' ? 'dashboard' : 'admin'}`} className="flex items-center gap-3 px-5 pt-6 pb-5">
         <Logo className="w-11 h-11 shrink-0 drop-shadow" />
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-xs font-semibold text-white/65">{t('schoolName')}</span>
@@ -82,18 +82,41 @@ export function AdminSidebar({
       </Link>
 
       <nav className="flex-1 overflow-y-auto px-3 space-y-6" aria-label="Main">
-        {kind === 'lt' ? group(t('sideLt'), lt) : group(t('sideOffice'), office)}
-        {(kind === 'admin' || kind === 'lt') && group(t('sideMine'), mine)}
+        {kind === 'staff' ? (
+          <div className="space-y-0.5">{mine.map(link)}</div>
+        ) : (
+          <>
+            {kind === 'lt' ? group(t('sideLt'), lt) : group(t('sideOffice'), office)}
+            {(kind === 'admin' || kind === 'lt') && group(t('sideMine'), mine)}
+          </>
+        )}
         <div className="space-y-0.5">{link({ key: 'settings', label: t('navSettings') })}</div>
       </nav>
 
       <div className="p-3 space-y-3">
         {/* A glimpse of the school */}
-        <div className="relative h-28 rounded-2xl overflow-hidden ring-1 ring-white/15">
-          <Image src={school} alt="" fill sizes="232px" placeholder="blur" className="object-cover object-[50%_62%]" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#4f0a13]/80 via-transparent to-transparent" aria-hidden="true" />
-          <span className="absolute inset-x-0 bottom-0 h-1 bg-[#fdf301]" aria-hidden="true" />
-        </div>
+        {/* How long until this sheet month closes (on the 15th) */}
+        {(() => {
+          const today = todayInMaldives();
+          const { start, end, month, prevMonth } = getPeriodRange(getPeriodId(today));
+          const day = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86_400_000;
+          const total = day(end) - day(start) + 1;
+          const left = Math.max(0, day(end) - day(today));
+          const range =
+            locale === 'dv'
+              ? `${to(`months.${MONTH_KEYS[prevMonth]}`)} 16 – ${to(`months.${MONTH_KEYS[month]}`)} 15`
+              : `16 ${to(`months.${MONTH_KEYS[prevMonth]}`)} – 15 ${to(`months.${MONTH_KEYS[month]}`)}`;
+          return (
+            <div className="rounded-2xl bg-black/15 ring-1 ring-white/10 p-4">
+              <p className="text-xs font-semibold text-white/60">{t('sheetClosesIn')}</p>
+              <p className="mt-0.5 text-2xl font-extrabold leading-tight">{t('daysCount', { n: left })}</p>
+              <div className="mt-3 h-1.5 rounded-full bg-white/15 overflow-hidden" aria-hidden="true">
+                <div className="grow-x h-full rounded-full bg-[#fdf301]" style={{ width: `${(100 * (total - left)) / total}%` }} />
+              </div>
+              <p className="mt-2 text-[11px] text-white/60">{range}</p>
+            </div>
+          );
+        })()}
 
         <LanguageSwitcher showBoth dark />
 

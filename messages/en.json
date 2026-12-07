@@ -75,7 +75,9 @@
     "sideMine": "My overtime",
     "sideDashboard": "Dashboard",
     "navTeam": "Approvals",
-    "sideLt": "Supervisor"
+    "sideLt": "Supervisor",
+    "sheetClosesIn": "This sheet closes in",
+    "daysCount": "{n, plural, =0 {today} one {# day} other {# days}}"
   },
   "Overtime": {
     "addTitle": "Add Overtime",
@@ -116,6 +118,15 @@
       "thur": "Thursday",
       "fri": "Friday",
       "satu": "Saturday"
+    },
+    "daysShort": {
+      "sun": "Sun",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thur": "Thu",
+      "fri": "Fri",
+      "satu": "Sat"
     },
     "months": {
       "Jan": "Jan",
@@ -182,7 +193,7 @@
     "notSentCount": "{count, plural, one {# entry not sent} other {# entries not sent}}",
     "supervisorIs": "Supervisor: {name}",
     "noSupervisorYet": "Choose your supervisor first",
-    "sendForApproval": "Send for approval",
+    "sendForApproval": "Send to Approval",
     "sending": "Sending…",
     "chooseSupervisor": "Choose supervisor",
     "chooseSupervisorFirst": "Choose your supervisor in Settings first.",
@@ -193,7 +204,6 @@
     "thisSheet": "This sheet",
     "sentBackTitle": "Sent back to you",
     "notSentHint": "Your supervisor can't see these until you send them.",
-    "sendTo": "Send to {name}",
     "allSent": "Nothing to do: everything is sent.",
     "waitingGroup": "Waiting for your supervisor",
     "supervisorLabel": "Supervisor",
@@ -470,6 +480,7 @@
     "noTeam": "No staff under you yet",
     "noTeamText": "Staff choose their supervisor in Settings, or the office can put them under you.",
     "colWaiting": "Waiting",
-    "saveFailed": "Couldn’t save. Please try again."
+    "saveFailed": "Couldn’t save. Please try again.",
+    "approvedThisSheet": "Approved this sheet"
   }
 }
