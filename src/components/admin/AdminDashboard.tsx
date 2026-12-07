@@ -6,6 +6,9 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Avatar } from '@/components/Avatar';
 import { DAY_KEYS, MONTH_KEYS, formatDuration, getPeriodRange, parseDateOnly } from '@/lib/ot';
+import { Duration } from '@/components/Duration';
+import { HelloHeader } from '@/components/HelloHeader';
+import { useCountUp } from '@/lib/useCountUp';
 import { markSheetOpenedFromApp } from '@/lib/sheetNav';
 import { AdminSubnav, Face, panel, selectCls, type StaffRow } from '@/components/admin/shared';
 
@@ -25,8 +28,6 @@ export type TotalRow = {
 
 type Holiday = { date: string; name: string };
 
-/** "28/11/2026" from an ISO date or timestamp. */
-const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 /** "12:30", or "0:00" for nothing. */
 const hm0 = (minutes: number) => formatDuration(minutes) || '0:00';
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
@@ -61,6 +62,7 @@ export function AdminDashboard({
   currentPeriod,
   holidays,
   today,
+  firstName,
 }: {
   locale: string;
   /** False until the "profile LT" database update has been run. */
@@ -71,25 +73,30 @@ export function AdminDashboard({
   currentPeriod: string;
   holidays: Holiday[];
   today: string;
+  /** The signed-in admin's first name (empty for the office account). */
+  firstName: string;
 }) {
   const t = useTranslations('Admin');
   const to = useTranslations('Overtime');
 
+  const router = useRouter();
+
   // Sheet period label, e.g. "16 Nov – 15 Dec 2026".
-  const { year, month, prevYear, prevMonth, start, end } = getPeriodRange(period);
-  const prev = to(`months.${MONTH_KEYS[prevMonth]}`);
-  const cur = to(`months.${MONTH_KEYS[month]}`);
-  const periodLabel =
-    locale === 'dv'
+  const labelOf = (id: string) => {
+    const { year, month, prevYear, prevMonth } = getPeriodRange(id);
+    const prev = to(`months.${MONTH_KEYS[prevMonth]}`);
+    const cur = to(`months.${MONTH_KEYS[month]}`);
+    return locale === 'dv'
       ? `${prev}${prevYear !== year ? ` ${prevYear}` : ''} 16 – ${cur} 15، ${year}`
       : `16 ${prev}${prevYear !== year ? ` ${prevYear}` : ''} – 15 ${cur} ${year}`;
-  const href = (per = period) => `/${locale}/admin${per !== currentPeriod ? `?period=${per}` : ''}`;
-
-  // How far into the sheet today is.
-  const totalDays = daysBetween(start, end) + 1;
-  const dayNo = today < start ? 0 : today > end ? totalDays : daysBetween(start, today) + 1;
-  const progressText =
-    today < start ? t('notStarted') : today > end ? t('closed') : `${t('dayOf', { d: dayNo, n: totalDays })} · ${t('daysLeft', { n: totalDays - dayNo })}`;
+  };
+  // The last two years of sheets to choose from (and the one shown).
+  const periods = useMemo(() => {
+    const ids = new Set<string>([currentPeriod, period]);
+    for (let i = 1; i < 24; i++) ids.add(shiftPeriod(currentPeriod, -i));
+    return [...ids].sort((a, b) => b.localeCompare(a));
+  }, [currentPeriod, period]);
+  const goTo = (id: string) => router.replace(`/${locale}/admin${id !== currentPeriod ? `?period=${id}` : ''}`, { scroll: false });
 
   const sumOf = (k: 'approvedWorking' | 'approvedHoliday' | 'waiting') => totals.reduce((a, r) => a + r[k], 0);
   const working = sumOf('approvedWorking');
@@ -99,102 +106,95 @@ export function AdminDashboard({
   const lts = staff.filter((s) => s.role === 'lt');
   const nextHoliday = holidays.find((h) => h.date >= today);
   const nextIn = nextHoliday ? daysBetween(today, nextHoliday.date) : 0;
-  const approvedSub = (minutes: number) => (minutes || !waitingAll ? t('approvedOnly') : t('awaitingLt'));
-
-  const arrow = (dir: -1 | 1) => (
-    <Link
-      href={href(shiftPeriod(period, dir))}
-      replace
-      scroll={false}
-      aria-label={dir < 0 ? t('prevMonth') : t('nextMonth')}
-      className="w-10 self-stretch shrink-0 flex items-center justify-center text-gray-400 hover:text-gray-900 hover:bg-gray-50"
-    >
-      <svg className="w-4.5 h-4.5 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d={dir < 0 ? 'M15 19l-7-7 7-7' : 'M9 5l7 7-7 7'} />
-      </svg>
-    </Link>
-  );
-
-  /** One headline number, with its colour-coded icon. */
-  const stat = (n: number, icon: string, tile: string, label: string, value: React.ReactNode, sub: React.ReactNode, target?: string) => {
-    const body = (
-      <>
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-semibold text-gray-500 leading-snug">{label}</p>
-          <span className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center ${tile}`} aria-hidden="true">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={icon} /></svg>
-          </span>
-        </div>
-        <p className="mt-2 text-3xl leading-none font-bold tracking-tight" style={{ textAlign: 'start' }}>{value}</p>
-        <p className="mt-2.5 text-xs text-gray-500 truncate">{sub}</p>
-      </>
-    );
-    const cls = `${panel} rise rise-${n} block p-4 sm:p-5 min-w-0`;
-    return target ? (
-      <Link href={target} className={`${cls} hover:border-gray-300 hover:shadow-md transition-shadow`}>{body}</Link>
-    ) : (
-      <div className={cls}>{body}</div>
-    );
-  };
-  const ICON = {
-    clock: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
-    sun: 'M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z',
-    hourglass: 'M12 6v6l4 2M6 3h12M6 21h12M7 3c0 4 5 5 5 9s-5 5-5 9m10-18c0 4-5 5-5 9s5 5 5 9',
-    calendar: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
-  };
+  const shownTotal = useCountUp(working + holiday);
+  const shownWorking = useCountUp(working);
+  const shownHoliday = useCountUp(holiday);
+  const shownWaiting = useCountUp(waitingAll);
+  /** Place in the "rise in" queue. */
+  const queue = (i: number) => ({ '--i': i }) as React.CSSProperties;
+  const card = `${panel} home-in p-4 sm:p-5 min-w-0`;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+      <HelloHeader
+        title={firstName ? to('hello', { name: firstName }) : t('heading')}
+        periods={periods}
+        value={period}
+        onChange={goTo}
+        labelOf={labelOf}
+        currentPeriodId={currentPeriod}
+        today={today}
+      />
+
       <AdminSubnav locale={locale} />
 
-      {/* Title, and which sheet */}
-      <div className="rise flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900">{t('heading')}</h1>
-        </div>
-        <div className="flex items-stretch w-full sm:w-auto rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-          {arrow(-1)}
-          <div className="flex-1 sm:min-w-64 px-3 py-2 text-center border-x border-gray-100">
-            <p className="text-sm font-bold text-gray-900 whitespace-nowrap">{periodLabel}</p>
-            <div className="mt-1 flex items-center justify-center gap-2 text-[11px] text-gray-500">
-              <span className="whitespace-nowrap">{progressText}</span>
-              {period === currentPeriod && (
-                <span className="w-14 h-1.5 rounded-full bg-gray-100 overflow-hidden" aria-hidden="true">
-                  <span className="block h-full rounded-full bg-[#991525]" style={{ width: `${(dayNo / totalDays) * 100}%` }} />
-                </span>
-              )}
+      <div key={period} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+        {/* Approved this sheet, everyone together: working days (maroon) and holidays (yellow) */}
+        <section className={card} style={queue(0)}>
+          <p className="text-sm font-bold text-gray-500">{t('approvedThisSheet')}</p>
+          <p className="text-4xl font-extrabold text-gray-900 leading-tight">
+            <Duration minutes={shownTotal} unitClass="text-base text-gray-500 mx-1" />
+          </p>
+          <p className="flex flex-wrap items-center gap-x-3 text-sm text-gray-500">
+            <span className="inline-flex items-center gap-1.5"><Dot k="working" />{to('workingShort')} <Time m={shownWorking} className="font-bold" /></span>
+            <span className="inline-flex items-center gap-1.5"><Dot k="holiday" />{to('holidayBadge')} <Time m={shownHoliday} className="font-bold" /></span>
+          </p>
+          {working + holiday > 0 && (
+            <div className="mt-3 h-1.5 rounded-full bg-gray-100 overflow-hidden" aria-hidden="true">
+              <div className="grow-x h-full flex">
+                <span className="h-full bg-[#991525]" style={{ width: `${(100 * working) / (working + holiday)}%` }} />
+                <span className="h-full bg-[#fdf301]" style={{ width: `${(100 * holiday) / (working + holiday)}%` }} />
+              </div>
             </div>
-          </div>
-          {arrow(1)}
-        </div>
+          )}
+        </section>
+
+        {/* Still waiting for supervisors */}
+        {waitingAll > 0 ? (
+          <section className="home-in rounded-2xl bg-[#991525] text-white p-4 sm:p-5 min-w-0" style={queue(1)}>
+            <p className="flex items-center gap-2 text-sm font-bold text-white/80">
+              <span className="dot-ping w-2.5 h-2.5 rounded-full bg-[#fdf301] shrink-0" aria-hidden="true" />
+              {t('kpiWaiting')}
+            </p>
+            <p className="mt-1 text-4xl font-extrabold leading-tight tabular-nums">{waitingPeople}</p>
+            <p className="text-sm text-white/85">{t('waitingEntries', { n: shownWaiting })}</p>
+          </section>
+        ) : (
+          <section className={`${card} flex items-center gap-3`} style={queue(1)}>
+            <span className="pop w-11 h-11 shrink-0 rounded-full bg-green-100 text-green-700 flex items-center justify-center" aria-hidden="true">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.6} d="M5 13l4 4L19 7" /></svg>
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-gray-500">{t('kpiWaiting')}</span>
+              <span className="block text-lg font-extrabold text-gray-900">{t('nothingWaiting')}</span>
+            </span>
+          </section>
+        )}
+
+        {/* Next school holiday (set in Settings) */}
+        <Link href={`/${locale}/settings#holidays`} className={`${card} md:col-span-2 xl:col-span-1 flex items-center gap-3 hover:border-gray-300 hover:shadow-md transition-shadow`} style={queue(2)}>
+          {nextHoliday ? (
+            <span className="shrink-0 w-14 text-center rounded-xl py-1.5 bg-amber-50 text-amber-800">
+              <span className="block text-2xl font-extrabold leading-tight">{parseDateOnly(nextHoliday.date).day}</span>
+              <span className="block text-[11px] font-semibold">{to(`months.${MONTH_KEYS[parseDateOnly(nextHoliday.date).month]}`)}</span>
+            </span>
+          ) : (
+            <span className="shrink-0 w-14 h-14 rounded-xl bg-gray-100 text-gray-400 flex items-center justify-center" aria-hidden="true">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            </span>
+          )}
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-gray-500">{t('kpiNextHoliday')}</span>
+            <span className="block font-extrabold text-gray-900 truncate">
+              {nextHoliday ? nextHoliday.name || to(`days.${DAY_KEYS[parseDateOnly(nextHoliday.date).weekday]}`) : t('noneSet')}
+            </span>
+            {nextHoliday && <span className="block text-xs font-semibold text-gray-500">{nextIn === 0 ? to('today') : t('inDays', { n: nextIn })}</span>}
+          </span>
+          <svg className="w-4 h-4 shrink-0 text-gray-400 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M9 5l7 7-7 7" /></svg>
+        </Link>
       </div>
 
-      {/* Headline numbers: maroon = working days, yellow = holidays, amber = waiting */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-        {stat(1, ICON.clock, 'bg-[#991525]/10 text-[#991525]', t('kpiWorking'), <Time m={working} />, approvedSub(working))}
-        {stat(2, ICON.sun, 'bg-[#fdf301]/40 text-[#7a6f00]', t('kpiHoliday'), <Time m={holiday} />, approvedSub(holiday))}
-        {stat(
-          3,
-          ICON.hourglass,
-          'bg-amber-100 text-amber-700',
-          t('kpiWaiting'),
-          <span className={`tabular-nums ${waitingPeople ? 'text-amber-600' : 'text-gray-400'}`}>{waitingPeople}</span>,
-          waitingPeople ? t('waitingEntries', { n: waitingAll }) : t('nothingWaiting'),
-        )}
-        {stat(
-          4,
-          ICON.calendar,
-          'bg-gray-100 text-gray-600',
-          t('kpiNextHoliday'),
-          <span className={`tabular-nums ${nextHoliday ? 'text-gray-900' : 'text-gray-400'}`} dir="ltr">{nextHoliday ? dmy(nextHoliday.date).slice(0, 5) : '–'}</span>,
-          nextHoliday
-            ? `${nextIn === 0 ? to('today') : t('inDays', { n: nextIn })} · ${nextHoliday.name || to(`days.${DAY_KEYS[parseDateOnly(nextHoliday.date).weekday]}`)}`
-            : t('noneSet'),
-          `/${locale}/settings#holidays`,
-        )}
-      </div>
-
-      <div className="rise rise-5">
+      <div key={`t-${period}`} className="home-in" style={queue(3)}>
         <TotalsTab totals={totals} period={period} locale={locale} lts={lts} ltReady={ltReady} />
       </div>
     </div>
@@ -379,7 +379,7 @@ function TotalsTab({
             value={ltFilter}
             onChange={(e) => setLtFilter(e.target.value)}
             aria-label={t('colLt')}
-            className={`${selectCls} flex-1 sm:flex-none sm:w-auto sm:max-w-56 rounded-xl py-2 font-semibold`}
+            className={`${selectCls} w-full sm:w-auto sm:max-w-56 rounded-xl py-2 font-semibold`}
           >
             <option value="all">{t('allLts')}</option>
             {lts.map((l) => (

@@ -420,7 +420,8 @@
     "saving": "ރައްކާކުރަނީ…",
     "staffTitle": "މުވައްޒަފުން",
     "filterLts": "ސުޕަވައިޒަރުން",
-    "filterAdmins": "އެޑްމިން"
+    "filterAdmins": "އެޑްމިން",
+    "approvedThisSheet": "މި ޝީޓުގައި އެޕްރޫވް ކުރެވިފައި"
   },
   "Holidays": {
     "title": "ސްކޫލް ބަންދުތައް",

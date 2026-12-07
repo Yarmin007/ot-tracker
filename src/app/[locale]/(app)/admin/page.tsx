@@ -85,6 +85,7 @@ export default async function AdminPage({
         currentPeriod={currentPeriod}
         holidays={holidays}
         today={todayInMaldives()}
+        firstName={(staff.find((x) => x.id === myId && !x.office)?.name ?? '').split(/\s+/)[0]}
       />
     </main>
   );

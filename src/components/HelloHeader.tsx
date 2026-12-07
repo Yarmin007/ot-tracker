@@ -48,7 +48,7 @@ export function HelloHeader({
         aria-label={t('selectPeriod')}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`appearance-none bg-transparent font-bold cursor-pointer focus:outline-none rounded ${
+        className={`appearance-none field-sizing-content bg-transparent font-bold cursor-pointer focus:outline-none rounded ${
           dark ? 'pe-5 focus-visible:ring-2 focus-visible:ring-white/50' : 'pe-4 focus-visible:ring-2 focus-visible:ring-[#991525]/30'
         }`}
       >

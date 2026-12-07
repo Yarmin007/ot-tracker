@@ -82,10 +82,10 @@ export function StaffList({ locale, staff, myId }: { locale: string; staff: Staf
 
   return (
     <div className="space-y-5">
-      <AdminSubnav locale={locale} />
       <AdminTitle title={t('staffTitle')} />
+      <AdminSubnav locale={locale} />
 
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="home-in flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="relative sm:w-80">
           <svg className="w-4 h-4 absolute top-1/2 -translate-y-1/2 start-3.5 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
@@ -116,7 +116,7 @@ export function StaffList({ locale, staff, myId }: { locale: string; staff: Staf
       ) : (
         <>
           {/* Phones */}
-          <ul className={`${panel} md:hidden divide-y divide-gray-100 overflow-hidden`}>
+          <ul className={`${panel} home-in md:hidden divide-y divide-gray-100 overflow-hidden`}>
             {shown.map((s) => (
               <li key={s.id} className="px-4 py-3 space-y-2.5">
                 {person(s, true)}
@@ -126,7 +126,7 @@ export function StaffList({ locale, staff, myId }: { locale: string; staff: Staf
           </ul>
 
           {/* Tablets and computers */}
-          <div className={`${panel} hidden md:block overflow-x-auto`}>
+          <div className={`${panel} home-in hidden md:block overflow-x-auto`}>
             <table className="w-full table-fixed">
               <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>

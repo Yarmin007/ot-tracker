@@ -58,7 +58,6 @@ export function LeadingTeachers({ locale, staff, ltReady }: { locale: string; st
 
   const header = (
     <>
-      <AdminSubnav locale={locale} />
       <AdminTitle title={t('ltsTitle')}>
         <Link
           href={`/${locale}/admin/staff`}
@@ -68,6 +67,7 @@ export function LeadingTeachers({ locale, staff, ltReady }: { locale: string; st
           <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M9 5l7 7-7 7" /></svg>
         </Link>
       </AdminTitle>
+      <AdminSubnav locale={locale} />
     </>
   );
 
@@ -127,7 +127,7 @@ export function LeadingTeachers({ locale, staff, ltReady }: { locale: string; st
       {header}
 
       {/* The groups: everyone, each LT's team, and staff without an LT */}
-      <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="home-in grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" style={{ '--i': 1 } as React.CSSProperties}>
         {groupCard(
           'all',
           <>

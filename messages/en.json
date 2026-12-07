@@ -420,7 +420,8 @@
     "saving": "Saving…",
     "staffTitle": "Staff",
     "filterLts": "Supervisors",
-    "filterAdmins": "Admins"
+    "filterAdmins": "Admins",
+    "approvedThisSheet": "Approved this sheet"
   },
   "Holidays": {
     "title": "School holidays",
