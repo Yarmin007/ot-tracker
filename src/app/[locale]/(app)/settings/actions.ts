@@ -32,13 +32,17 @@ export async function saveProfile(formData: FormData): Promise<ProfileResult> {
     return { ok: false, error: 'required' };
   }
   if (fullName.length > 120 || designation.length > 120 || cardNo.length > 40 || salary > 10_000_000) {
-    return { ok: false, error: 'Please check your details: one of them is too long.' };
+    return { ok: false, error: 'tooLong' };
   }
   // Profile picture: a small JPEG/PNG data URL from the picker (or an existing https URL).
-  const avatarOk = !avatar || avatar.startsWith('https://') || (/^data:image\/(jpeg|png);base64,/.test(avatar) && avatar.length <= MAX_SIGNATURE_LENGTH);
-  if (!avatarOk) return { ok: false, error: 'Invalid profile picture.' };
+  // (Google sign-in pictures are kept as their Google address.)
+  const avatarOk =
+    !avatar ||
+    /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//.test(avatar) ||
+    (/^data:image\/(jpeg|png);base64,/.test(avatar) && avatar.length <= MAX_SIGNATURE_LENGTH);
+  if (!avatarOk) return { ok: false, error: 'badPicture' };
   if (signature && (!signature.startsWith('data:image/png;base64,') || signature.length > MAX_SIGNATURE_LENGTH)) {
-    return { ok: false, error: 'Invalid signature image.' };
+    return { ok: false, error: 'badSignature' };
   }
 
   const fields: Record<string, unknown> = {
@@ -70,7 +74,10 @@ export async function saveProfile(formData: FormData): Promise<ProfileResult> {
     signatureNotSaved = !!signature;
     error = await save(withoutSignature);
   }
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    console.error('[saveProfile]', error.message);
+    return { ok: false, error: 'saveFailed' };
+  }
 
   // The chosen LT ("" = not chosen). Only someone who is an LT, and not yourself.
   // Staff choose only while they have none: after that, only the office changes it.
@@ -81,7 +88,7 @@ export async function saveProfile(formData: FormData): Promise<ProfileResult> {
     const valid = !ltId || (ltId !== userId && !!admin && (await getLts(admin, userId)).some((l) => l.id === ltId));
     if (valid) {
       const { error: ltError } = await supabase.from('profiles').update({ lt_id: ltId || null }).eq('id', userId);
-      if (ltError && !missingLtColumn(ltError)) return { ok: false, error: ltError.message };
+      if (ltError && !missingLtColumn(ltError)) return { ok: false, error: 'saveFailed' };
     }
   }
 

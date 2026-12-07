@@ -51,7 +51,8 @@ export function ProfileForm({
     const result = await saveProfile(new FormData(e.currentTarget));
     setPending(false);
     if (!result.ok) {
-      setError(result.error === 'required' ? ts('required') : result.error === 'unauthorized' ? null : result.error);
+      const known: Record<string, string> = { required: 'required', tooLong: 'errTooLong', badPicture: 'errPicture', badSignature: 'errSignature' };
+      setError(result.error === 'unauthorized' ? null : ts(known[result.error] ?? 'errSaveFailed'));
       if (result.error === 'unauthorized') router.replace(`/${locale}/login`);
       return;
     }

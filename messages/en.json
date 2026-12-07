@@ -269,7 +269,11 @@
     "ltSearch": "Search supervisors",
     "ltRole": "Supervisor",
     "ltLater": "I’ll choose later",
-    "ltAskOffice": "Only the office can change your supervisor. Please ask them if it needs changing."
+    "ltAskOffice": "Only the office can change your supervisor. Please ask them if it needs changing.",
+    "errTooLong": "Please check your details: one of them is too long.",
+    "errPicture": "That profile picture can’t be used. Please choose another one.",
+    "errSignature": "The signature couldn’t be saved. Please draw it again.",
+    "errSaveFailed": "Couldn’t save. Please try again."
   },
   "Viewer": {
     "back": "Back",

@@ -8,10 +8,10 @@ export async function GET(request: NextRequest) {
   try {
     return await buildExport(request);
   } catch (err) {
-    // Log the real cause on the server and show a readable message instead of a blank 500 page.
+    // Log the real cause on the server and show a plain message instead of a blank 500 page.
+    // (The details stay in the server log, not on the page.)
     console.error('[export] failed:', err);
-    const detail = err instanceof Error ? err.message : String(err);
-    return new NextResponse(`Export failed: ${detail}`, {
+    return new NextResponse('The sheet could not be made. Please try again. / ޝީޓު ހެދިއެއް ނުދިޔައީ. އަލުން މަސައްކަތްކުރައްވާ', {
       status: 500,
       headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
     });
