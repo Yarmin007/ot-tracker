@@ -16,6 +16,7 @@ import {
   MONTH_KEYS,
   getPeriodId,
   getPeriodRange,
+  isClosedDate,
   isValidPeriodId,
   otTotals,
   parseDateOnly,
@@ -276,8 +277,12 @@ export function DashboardClient({
   };
 
   // To do (any month): entries sent back, and entries not sent yet.
-  const rejected = slips.filter((s) => statusOf(s.status) === 'Rejected');
-  const draftList = slips.filter((s) => statusOf(s.status) === 'Draft');
+  // Entries on sheets that have closed (handed in on the 15th) are kept as they are.
+  const closed = (s: DashboardSlip) => isClosedDate(s.date, today || undefined);
+  const rejected = slips.filter((s) => statusOf(s.status) === 'Rejected' && !closed(s));
+  const draftList = slips.filter((s) => statusOf(s.status) === 'Draft' && !closed(s));
+  // Never sent or sent back, on a closed sheet: can only be deleted now.
+  const stuck = slips.filter((s) => (statusOf(s.status) === 'Draft' || statusOf(s.status) === 'Rejected') && closed(s));
   // This sheet: waiting for the supervisor, and approved.
   const waiting = activeSlips.filter((s) => statusOf(s.status) === 'Pending');
   const approved = activeSlips.filter((s) => statusOf(s.status) === 'Approved');
@@ -302,18 +307,18 @@ export function DashboardClient({
    * One entry: date, what was done, its time, and overtime. Tapping it opens it
    * for editing (delete is in there too). `tone` matches the card it sits on.
    */
-  const entry = (slip: DashboardSlip, tone: 'plain' | 'red' | 'pink' = 'plain') => {
+  const entry = (slip: DashboardSlip, tone: 'plain' | 'red' | 'pink' = 'plain', still = false) => {
     const b = breakdowns.get(slip) ?? slipBreakdown(slip);
     const { day, month, weekday } = parseDateOnly(slip.date);
     const otherSheet = getPeriodId(slip.date) !== activePeriodId;
     const red = tone === 'red';
+    // `still`: shown as it is (no tapping), e.g. inside the closed-sheet view.
+    const Tag = still ? 'div' : 'button';
     return (
-      <button
-        type="button"
-        onClick={() => openModal({ modal: 'edit', editId: slip.id })}
-        aria-label={`${t('edit')}: ${slip.reason ?? ''}`}
-        className={`w-full flex items-center gap-3 text-start cursor-pointer transition active:scale-[0.985] ${
-          tone === 'plain' ? 'px-4 py-3 hover:bg-gray-50' : `rounded-xl px-2.5 py-2 ${red ? 'bg-white/10 hover:bg-white/15' : 'bg-red-50/70 hover:bg-red-50'}`
+      <Tag
+        {...(still ? {} : { type: 'button' as const, onClick: () => openModal({ modal: 'edit', editId: slip.id }), 'aria-label': `${t('edit')}: ${slip.reason ?? ''}` })}
+        className={`w-full flex items-center gap-3 text-start ${still ? 'rounded-xl border border-gray-200 px-3 py-3' : 'cursor-pointer transition active:scale-[0.985]'} ${
+          still ? '' : tone === 'plain' ? 'px-4 py-3 hover:bg-gray-50' : `rounded-xl px-2.5 py-2 ${red ? 'bg-white/10 hover:bg-white/15' : 'bg-red-50/70 hover:bg-red-50'}`
         }`}
       >
         <span className={`shrink-0 w-13 text-center rounded-xl py-1 ${red ? 'bg-white/15' : b.holiday ? 'bg-amber-50 text-amber-800' : 'bg-gray-100 text-gray-900'}`}>
@@ -333,7 +338,7 @@ export function DashboardClient({
           {tone !== 'plain' && otherSheet && <span className={`block text-xs font-semibold ${red ? 'text-white/75' : 'text-gray-500'}`}>{t(`months.${MONTH_KEYS[month]}`)}</span>}
         </span>
         <span dir="ltr" className={`shrink-0 text-base font-extrabold tabular-nums ${red ? '' : b.otMinutes ? 'text-gray-900' : 'text-gray-400'}`}>{hhmm(b.otMinutes)}</span>
-      </button>
+      </Tag>
     );
   };
 
@@ -481,7 +486,22 @@ export function DashboardClient({
             </section>
           )}
 
-          {rejected.length === 0 && draftList.length === 0 && (
+          {stuck.length > 0 && (
+            <section className="home-in bg-white rounded-2xl border border-dashed border-gray-300 p-4" style={queue(3)}>
+              <h2 className="flex items-center gap-2 font-extrabold text-gray-700">
+                <svg className="w-4.5 h-4.5 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                {t('closedSheetTitle')} · {stuck.length}
+              </h2>
+              <p className="mt-0.5 mb-3 text-sm text-gray-500">{t('closedSheetNote')}</p>
+              <ul className="flex flex-col gap-2">
+                {stuck.map((s, i) => (
+                  <li key={s.id} className={leaving.has(s.id) ? 'row-out' : 'row-in'} style={queue(i)}>{entry(s, 'pink')}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {rejected.length === 0 && draftList.length === 0 && stuck.length === 0 && (
             <p className="home-in hidden lg:block bg-white rounded-2xl border border-gray-200 p-4 text-gray-500 font-semibold" style={queue(1)}>{slips.length ? t('allSent') : t('addFirst')}</p>
           )}
         </div>
@@ -530,17 +550,27 @@ export function DashboardClient({
               </div>
             )}
 
-            {/* Who checks it */}
-            <Link href={`/${locale}/settings`} className="home-in bg-white rounded-2xl border border-gray-200 p-4 flex items-center gap-3 hover:bg-gray-50 transition active:scale-[0.99]" style={queue(5)}>
-              <span className="shrink-0 w-9 h-9 rounded-full bg-[#991525]/10 text-[#991525] flex items-center justify-center text-sm font-bold" aria-hidden="true">
-                {supervisor?.name ? supervisor.name.trim().charAt(0) : '?'}
-              </span>
-              <span className="flex-1 min-w-0">
-                <span className="block text-xs font-semibold text-gray-500">{t('supervisorLabel')}</span>
-                <span className="block font-bold text-gray-900 truncate">{supervisor ? supervisor.name || '—' : t('notChosen')}</span>
-              </span>
-              <span className="shrink-0 text-sm font-bold text-[#991525]">{supervisor ? `${t('change')} ›` : t('chooseSupervisor')}</span>
-            </Link>
+            {/* Who checks it (only the office changes it once it's set) */}
+            {(() => {
+              const body = (
+                <>
+                  <span className="shrink-0 w-9 h-9 rounded-full bg-[#991525]/10 text-[#991525] flex items-center justify-center text-sm font-bold" aria-hidden="true">
+                    {supervisor?.name ? supervisor.name.trim().charAt(0) : '?'}
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-xs font-semibold text-gray-500">{t('supervisorLabel')}</span>
+                    <span className="block font-bold text-gray-900 truncate">{supervisor ? supervisor.name || '—' : t('notChosen')}</span>
+                  </span>
+                  {!supervisor && <span className="shrink-0 text-sm font-bold text-[#991525]">{t('chooseSupervisor')}</span>}
+                </>
+              );
+              const cls = 'home-in bg-white rounded-2xl border border-gray-200 p-4 flex items-center gap-3';
+              return supervisor ? (
+                <div className={cls} style={queue(5)}>{body}</div>
+              ) : (
+                <Link href={`/${locale}/settings`} className={`${cls} hover:bg-gray-50 transition active:scale-[0.99]`} style={queue(5)}>{body}</Link>
+              );
+            })()}
 
             {/* Phones: view the sheet at the end */}
             <div className="home-in md:hidden" style={queue(6)}>{viewSheet('w-full py-3')}</div>
@@ -580,7 +610,7 @@ export function DashboardClient({
         <ModalShell sheet onClose={() => closeModal()} title={slipToEdit ? t('editTitle') : t('addTitle')} className="sm:max-w-lg">
           <div className="shrink-0 px-5 pt-3 pb-3 border-b border-gray-100 flex items-center justify-between">
             <div className="absolute top-2 inset-x-0 flex justify-center sm:hidden" aria-hidden="true"><span className="w-10 h-1.5 rounded-full bg-gray-300" /></div>
-            <h3 className="font-extrabold text-gray-900 text-xl pt-2 sm:pt-0 flex-1">{slipToEdit ? t('editTitle') : t('addTitle')}</h3>
+            <h3 className="font-extrabold text-gray-900 text-xl pt-2 sm:pt-0 flex-1">{slipToEdit ? (closed(slipToEdit) ? t('closedSheetTitle') : t('editTitle')) : t('addTitle')}</h3>
             {/* Approved entries are part of the pay record: they can't be deleted. */}
             {slipToEdit && statusOf(slipToEdit.status) !== 'Approved' && (
               <span className="mt-1 sm:mt-0">
@@ -591,6 +621,24 @@ export function DashboardClient({
               {closeIcon}
             </button>
           </div>
+          {slipToEdit && closed(slipToEdit) ? (
+            <div className="p-5 space-y-4">
+              <div className="flex items-start gap-3 rounded-xl bg-gray-50 border border-gray-200 p-4">
+                <svg className="w-5 h-5 shrink-0 mt-0.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                <p className="text-sm font-semibold text-gray-700">{statusOf(slipToEdit.status) === 'Approved' ? t('closedApprovedNote') : t('closedEntryNote')}</p>
+              </div>
+              {entry(slipToEdit, 'plain', true)}
+              {statusOf(slipToEdit.status) !== 'Approved' && (
+                <button
+                  type="button"
+                  onClick={() => { const id = slipToEdit.id; closeModal(); requestDelete(id); }}
+                  className="w-full py-3 rounded-xl border-[1.5px] border-red-200 bg-white text-red-700 font-bold hover:bg-red-50 transition active:scale-[0.98] cursor-pointer"
+                >
+                  {t('delete')}
+                </button>
+              )}
+            </div>
+          ) : (
           <SlipForm
             key={slipToEdit?.id ?? 'new'}
             slip={slipToEdit}
@@ -601,6 +649,7 @@ export function DashboardClient({
             otherSlips={slips}
             holidays={holidays}
           />
+          )}
         </ModalShell>
       )}
     </>

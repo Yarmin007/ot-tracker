@@ -13,10 +13,15 @@ export type Decision = 'Approved' | 'Rejected' | 'Pending';
  * waiting. Only entries of staff who are under this LT are changed; never
  * the LT's own.
  */
+/** Ids per database request (keeps each request's address short). */
+const SLICE = 150;
+const slices = <T>(list: T[]): T[][] => Array.from({ length: Math.ceil(list.length / SLICE) }, (_, i) => list.slice(i * SLICE, i * SLICE + SLICE));
+
 export async function reviewEntries(ids: string[], decision: Decision): Promise<Result> {
   const uuid = /^[0-9a-f-]{36}$/i;
-  if (!Array.isArray(ids) || !ids.length || ids.length > 500 || !ids.every((id) => typeof id === 'string' && uuid.test(id))) return { ok: false, error: 'invalid' };
+  if (!Array.isArray(ids) || !ids.length || ids.length > 5000 || !ids.every((id) => typeof id === 'string' && uuid.test(id))) return { ok: false, error: 'invalid' };
   if (!['Approved', 'Rejected', 'Pending'].includes(decision)) return { ok: false, error: 'invalid' };
+  ids = [...new Set(ids)];
 
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
@@ -27,21 +32,29 @@ export async function reviewEntries(ids: string[], decision: Decision): Promise<
 
   // Keep only entries of this LT's own staff.
   // Drafts haven't been sent, so they can't be checked.
-  const { data: slips, error: readError } = await admin.from('overtime_slips').select('id, user_id').in('id', ids).neq('status', 'Draft');
-  if (readError) return { ok: false, error: readError.message };
-  const owners = [...new Set((slips ?? []).map((s) => s.user_id as string))];
+  const slips: { id: string; user_id: string }[] = [];
+  for (const part of slices(ids)) {
+    const { data, error } = await admin.from('overtime_slips').select('id, user_id').in('id', part).neq('status', 'Draft');
+    if (error) return { ok: false, error: error.message };
+    slips.push(...((data ?? []) as { id: string; user_id: string }[]));
+  }
+  const owners = [...new Set(slips.map((s) => s.user_id))];
   if (!owners.length) return { ok: false, error: 'invalid' };
-  const { data: team } = await admin.from('profiles').select('id').in('id', owners).eq('lt_id', me);
-  const mine = new Set((team ?? []).map((p) => p.id as string).filter((id) => id !== me));
-  const allowed = (slips ?? []).filter((s) => mine.has(s.user_id)).map((s) => s.id as string);
+  const mine = new Set<string>();
+  for (const part of slices(owners)) {
+    const { data } = await admin.from('profiles').select('id').in('id', part).eq('lt_id', me);
+    const team = (data ?? []) as { id: string }[];
+    for (const p of team) if (p.id !== me) mine.add(p.id);
+  }
+  const allowed = slips.filter((s) => mine.has(s.user_id)).map((s) => s.id);
   if (allowed.length !== ids.length) return { ok: false, error: 'notYourStaff' };
 
   const checked = decision !== 'Pending';
-  const { error } = await admin
-    .from('overtime_slips')
-    .update({ status: decision, approved_by: checked ? me : null, approved_at: checked ? new Date().toISOString() : null })
-    .in('id', allowed);
-  if (error) return { ok: false, error: error.message };
+  const values = { status: decision, approved_by: checked ? me : null, approved_at: checked ? new Date().toISOString() : null };
+  for (const part of slices(allowed)) {
+    const { error } = await admin.from('overtime_slips').update(values).in('id', part);
+    if (error) return { ok: false, error: error.message };
+  }
   revalidatePath('/[locale]', 'layout');
   return { ok: true, done: allowed.length };
 }

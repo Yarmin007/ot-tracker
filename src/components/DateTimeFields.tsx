@@ -17,6 +17,7 @@ const box =
 function PickerButton({
   type,
   value,
+  min,
   max,
   label,
   onPick,
@@ -24,6 +25,7 @@ function PickerButton({
 }: {
   type: 'date' | 'time';
   value: string;
+  min?: string;
   max?: string;
   label: string;
   onPick: (v: string) => void;
@@ -35,7 +37,11 @@ function PickerButton({
       <input
         type={type}
         value={value}
+        min={min}
         max={max}
+        // Not part of the form: limits are explained by the app in its own
+        // words, not by the browser's English pop-up.
+        form="date-picker"
         aria-label={label}
         tabIndex={-1}
         onChange={(e) => e.target.value && onPick(e.target.value)}
@@ -79,6 +85,7 @@ export function DateField({
   id,
   name,
   value,
+  min,
   max,
   pickLabel,
   onChange,
@@ -87,6 +94,7 @@ export function DateField({
   name: string;
   /** "YYYY-MM-DD", or '' while what's typed isn't a full date. */
   value: string;
+  min?: string;
   max?: string;
   pickLabel: string;
   onChange: (iso: string) => void;
@@ -119,7 +127,7 @@ export function DateField({
         }}
         className={`${box} px-3 py-3 text-lg font-bold tabular-nums flex-1 min-w-0 text-center`}
       />
-      <PickerButton type="date" value={value} max={max} label={pickLabel} onPick={onChange} icon={calendarIcon} />
+      <PickerButton type="date" value={value} min={min} max={max} label={pickLabel} onPick={onChange} icon={calendarIcon} />
     </div>
   );
 }

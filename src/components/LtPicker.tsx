@@ -15,6 +15,23 @@ export function LtPicker({ lts, initial }: { lts: LtOption[]; initial?: string |
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
   const shown = lts.filter((l) => !q || `${l.name} ${l.designation}`.toLowerCase().includes(q) || l.id === chosen);
+  // Once a supervisor is set, only the office can change it.
+  const current = initial ? lts.find((l) => l.id === initial) : undefined;
+  if (current) {
+    return (
+      <div>
+        <p className="block text-base font-extrabold text-gray-900">{t('myLt')}</p>
+        <div className="mt-3 flex items-center gap-3 rounded-xl border-2 border-gray-200 p-3">
+          <Avatar src={current.avatarUrl} name={current.name} className="w-11 h-11 text-sm shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold text-gray-900 truncate">{current.name}</span>
+            <span className="block text-xs text-gray-500 truncate">{current.designation || t('ltRole')}</span>
+          </span>
+        </div>
+        <p className="mt-2 text-sm text-gray-500">{t('ltAskOffice')}</p>
+      </div>
+    );
+  }
 
   const card = (id: string, body: React.ReactNode) => {
     const on = chosen === id;

@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { findOverlap, getPeriodId, isFriday, shortTime, slipBreakdown } from '@/lib/ot';
+import { findOverlap, getPeriodId, isClosedDate, isFriday, openFrom, shortTime, slipBreakdown, todayInMaldives } from '@/lib/ot';
 
 export type SlipActionResult =
   | { ok: true; periodId: string; holidayNotSaved?: boolean }
@@ -41,6 +41,9 @@ function readSlipForm(formData: FormData) {
     return { error: 'invalid' as const };
   }
   if (start.slice(0, 5) === end.slice(0, 5)) return { error: 'sameTimes' as const };
+  if (date > todayInMaldives()) return { error: 'invalid' as const };
+  // Sheets that have closed (handed in on the 15th) can't get new entries.
+  if (isClosedDate(date)) return { error: 'closed' as const };
 
   const { durationMinutes } = slipBreakdown({ date, start_time: start, end_time: end, is_holiday: isHoliday });
   return {
@@ -135,6 +138,10 @@ export async function updateSlip(formData: FormData): Promise<SlipActionResult> 
   await applySchoolHoliday(supabase, parsed.row);
 
   const row = parsed.row;
+  // An entry on a closed sheet is kept as it is.
+  const { data: old } = await supabase.from('overtime_slips').select('date').eq('id', slipId).eq('user_id', userId).maybeSingle();
+  if (!old) return { ok: false, error: 'invalid' };
+  if (isClosedDate(old.date)) return { ok: false, error: 'closed' };
   const clash = await overlapError(supabase, userId, row, slipId);
   if (clash) return clash;
 
@@ -165,7 +172,7 @@ export async function deleteSlip(slipId: string): Promise<{ ok: true } | { ok: f
 }
 
 /**
- * Send all your drafts to your supervisor. Needs a supervisor chosen in
+ * Send all your drafts (on open sheets) to your supervisor. Needs a supervisor chosen in
  * Settings. Written with the server key, only for the caller's own drafts.
  */
 export async function sendForApproval(): Promise<{ ok: true; sent: number } | { ok: false; error: string }> {
@@ -180,6 +187,8 @@ export async function sendForApproval(): Promise<{ ok: true; sent: number } | { 
     .update({ status: 'Pending', approved_by: null, approved_at: null })
     .eq('user_id', userId)
     .eq('status', 'Draft')
+    // Only open sheets: entries on a closed sheet can't be sent any more.
+    .gte('date', openFrom())
     .select('id');
   if (error) return { ok: false, error: error.message };
   revalidatePath('/[locale]', 'layout');

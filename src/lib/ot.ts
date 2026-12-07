@@ -19,6 +19,15 @@ export function parseDateOnly(dateStr: string) {
 export const todayInMaldives = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Indian/Maldives', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
+/**
+ * The first day entries can still be added or changed for: the start of
+ * today's sheet. Earlier sheets have closed (on the 15th, when they're handed
+ * in), so their entries are kept as they are.
+ */
+export const openFrom = (today: string = todayInMaldives()) => getPeriodRange(getPeriodId(today)).start;
+/** True for a date on a sheet that has closed. */
+export const isClosedDate = (date: string, today: string = todayInMaldives()) => date < openFrom(today);
+
 export function getPeriodId(dateStr: string) {
   let { year, month } = parseDateOnly(dateStr);
   const { day } = parseDateOnly(dateStr);

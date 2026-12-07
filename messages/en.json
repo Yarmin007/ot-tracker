@@ -214,7 +214,13 @@
     "workingShort": "Working",
     "ofTotal": "of {total}",
     "sentTo": "Sent to {name}",
-    "sent": "Sent"
+    "sent": "Sent",
+    "sheetClosedDate": "That date is on a sheet that has closed. Entries can only be added to the current sheet.",
+    "saveFailedRetry": "Couldn’t save. Please try again.",
+    "closedSheetTitle": "Closed sheet",
+    "closedSheetNote": "These sheets have closed, so these entries can’t be sent or changed any more. You can delete them.",
+    "closedEntryNote": "This sheet has closed, so this entry can’t be sent or changed any more. You can delete it.",
+    "closedApprovedNote": "This sheet has closed and this entry is approved, so it can’t be changed."
   },
   "History": {
     "title": "Sheet history",
@@ -262,7 +268,8 @@
     "ltNotChosen": "Not chosen yet",
     "ltSearch": "Search supervisors",
     "ltRole": "Supervisor",
-    "ltLater": "I’ll choose later"
+    "ltLater": "I’ll choose later",
+    "ltAskOffice": "Only the office can change your supervisor. Please ask them if it needs changing."
   },
   "Viewer": {
     "back": "Back",

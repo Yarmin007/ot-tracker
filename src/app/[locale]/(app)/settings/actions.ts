@@ -73,7 +73,9 @@ export async function saveProfile(formData: FormData): Promise<ProfileResult> {
   if (error) return { ok: false, error: error.message };
 
   // The chosen LT ("" = not chosen). Only someone who is an LT, and not yourself.
-  if (formData.has('ltId')) {
+  // Staff choose only while they have none: after that, only the office changes it.
+  const { data: now } = await supabase.from('profiles').select('lt_id').eq('id', userId).maybeSingle();
+  if (formData.has('ltId') && !now?.lt_id) {
     const ltId = String(formData.get('ltId') ?? '');
     const admin = createAdminClient();
     const valid = !ltId || (ltId !== userId && !!admin && (await getLts(admin, userId)).some((l) => l.id === ltId));
