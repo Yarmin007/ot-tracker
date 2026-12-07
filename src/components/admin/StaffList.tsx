@@ -14,7 +14,7 @@ function RoleSwitch({ value, busy, onChange }: { value: Role; busy: boolean; onC
     { role: 'admin', label: t('roleAdmin'), on: 'bg-[#991525] text-white shadow-sm' },
   ];
   return (
-    <div role="radiogroup" aria-label={t('colRole')} className={`inline-grid grid-cols-3 gap-0.5 p-0.5 rounded-xl bg-gray-100 ${busy ? 'opacity-50 pointer-events-none' : ''}`}>
+    <div role="radiogroup" aria-label={t('colRole')} className={`inline-flex gap-0.5 p-0.5 rounded-xl bg-gray-100 ${busy ? 'opacity-50 pointer-events-none' : ''}`}>
       {options.map((o) => (
         <button
           key={o.role}
@@ -116,7 +116,7 @@ export function StaffList({ locale, staff, myId }: { locale: string; staff: Staf
       ) : (
         <>
           {/* Phones */}
-          <ul className={`${panel} home-in md:hidden divide-y divide-gray-100 overflow-hidden`}>
+          <ul className={`${panel} home-in stagger md:hidden divide-y divide-gray-100 overflow-hidden`}>
             {shown.map((s) => (
               <li key={s.id} className="px-4 py-3 space-y-2.5">
                 {person(s, true)}
@@ -134,10 +134,10 @@ export function StaffList({ locale, staff, myId }: { locale: string; staff: Staf
                   <th className={`${th} text-start w-[18%]`}>{t('colDesignation')}</th>
                   <th className={`${th} text-start w-[18%] hidden lg:table-cell`}>{t('colLt')}</th>
                   <th className={`${th} text-end w-24`}>{t('colEntries')}</th>
-                  <th className={`${th} text-start w-56`}>{t('colRole')}</th>
+                  <th className={`${th} text-start w-64`}>{t('colRole')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="rows-in divide-y divide-gray-100">
                 {shown.map((s) => (
                   <tr key={s.id} className="hover:bg-gray-50">
                     <td className="px-4 py-2.5">{person(s)}</td>

@@ -75,7 +75,7 @@ export function SheetViewer({
       </div>
 
       <div className={`py-4 sm:py-8 print:p-0 ${zoomed ? 'overflow-x-auto' : ''}`}>
-        <div className={`mx-auto px-3 sm:px-6 print:p-0 space-y-4 sm:space-y-6 print:space-y-0 ${zoomed ? 'w-[1100px] max-w-none' : 'max-w-6xl'}`} dir="ltr">
+        <div className={`mx-auto px-3 sm:px-6 print:p-0 stagger space-y-4 sm:space-y-6 print:space-y-0 ${zoomed ? 'w-[1100px] max-w-none' : 'max-w-6xl'}`} dir="ltr">
           {pages.map((svg, i) => (
             <div key={i} className="sheet-page">
               {pages.length > 1 && (

@@ -120,8 +120,26 @@
   100% { transform: scale(1); }
 }
 .pop { animation: pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+/* Other pages: each child of a .stagger list rises in, one after another. */
+.stagger > * { animation: home-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.stagger > :nth-child(2) { animation-delay: 60ms; }
+.stagger > :nth-child(3) { animation-delay: 120ms; }
+.stagger > :nth-child(4) { animation-delay: 180ms; }
+.stagger > :nth-child(5) { animation-delay: 240ms; }
+.stagger > :nth-child(6) { animation-delay: 300ms; }
+.stagger > :nth-child(7) { animation-delay: 360ms; }
+.stagger > :nth-child(n+8) { animation-delay: 420ms; }
+/* Table rows fade in (no movement, so the columns stay put). */
+@keyframes fade-in { from { opacity: 0; } }
+.rows-in > tr { animation: fade-in 0.4s ease-out both; }
+.rows-in > tr:nth-child(2) { animation-delay: 40ms; }
+.rows-in > tr:nth-child(3) { animation-delay: 80ms; }
+.rows-in > tr:nth-child(4) { animation-delay: 120ms; }
+.rows-in > tr:nth-child(5) { animation-delay: 160ms; }
+.rows-in > tr:nth-child(6) { animation-delay: 200ms; }
+.rows-in > tr:nth-child(n+7) { animation-delay: 240ms; }
 @media (prefers-reduced-motion: reduce) {
-  .home-in, .hero-in, .row-in, .row-out, .card-out, .grow-x, .dot-ping, .pop { animation: none; }
+  .home-in, .hero-in, .row-in, .row-out, .card-out, .grow-x, .dot-ping, .pop, .stagger > *, .rows-in > tr { animation: none; }
   .shine::after { display: none; }
 }
 

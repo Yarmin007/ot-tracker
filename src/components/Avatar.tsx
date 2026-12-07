@@ -18,7 +18,15 @@ export function Avatar({ src, name, className = 'w-10 h-10 text-sm' }: { src?: s
   if (src && !failed) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={src} alt="" onError={() => setFailedSrc(src)} className={`${className} rounded-full object-cover bg-gray-100 ring-2 ring-white shadow-sm`} />
+      <img
+        src={src}
+        alt=""
+        onError={() => setFailedSrc(src)}
+        // A picture that failed before the page was ready never reports it; check on arrival.
+        ref={(img) => {
+          if (img && img.complete && img.naturalWidth === 0) setFailedSrc(src);
+        }}
+        className={`${className} rounded-full object-cover bg-gray-100 ring-2 ring-white shadow-sm`} />
     );
   }
   return (

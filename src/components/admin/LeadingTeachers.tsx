@@ -202,7 +202,7 @@ export function LeadingTeachers({ locale, staff, ltReady }: { locale: string; st
         </div>
 
         {shown.length ? (
-          <ul className="divide-y divide-gray-100">
+          <ul className="stagger divide-y divide-gray-100">
             {shown.map((s) => (
               <li
                 key={s.id}

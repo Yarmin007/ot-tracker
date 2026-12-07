@@ -40,7 +40,7 @@ export async function HistoryList({ locale, slips }: { locale: string; slips: Sl
       {periods.length === 0 ? (
         <div className="text-center py-16 px-4 bg-white rounded-2xl border border-dashed border-gray-300 text-gray-500">{t('empty')}</div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="stagger space-y-3">
           {periods.map(([periodId, periodSlips]) => {
             const totals = otTotals(periodSlips);
             const pages = Math.max(1, Math.ceil(sheetSlips(periodSlips).length / (locale === 'en' ? EN_ROWS_PER_PAGE : ROWS_PER_PAGE)));

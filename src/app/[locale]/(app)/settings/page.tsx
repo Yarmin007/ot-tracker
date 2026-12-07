@@ -65,7 +65,7 @@ export default async function SettingsPage({
       {/* Phones: quick settings first, then the rest. Computers: the profile on
           the left, quick settings in a column on the right that stays in view. */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] items-start">
-        <aside className="space-y-4 lg:col-start-2 lg:row-start-1 lg:sticky lg:top-24">
+        <aside className="stagger space-y-4 lg:col-start-2 lg:row-start-1 lg:sticky lg:top-24">
           {/* Phones: the language switch lives here (the header keeps it on bigger screens). */}
           <section className="md:hidden bg-white rounded-2xl border border-gray-200 shadow-sm p-4 flex items-center justify-between gap-4">
             <span className="font-bold text-gray-900">{t('language')}</span>
@@ -77,7 +77,7 @@ export default async function SettingsPage({
           <div className="hidden lg:block pt-2">{signOut}</div>
         </aside>
 
-        <div className="space-y-6 min-w-0 lg:col-start-1 lg:row-start-1">
+        <div className="stagger space-y-6 min-w-0 lg:col-start-1 lg:row-start-1">
           {personal && <ProfileForm locale={locale} initial={profile} mode="settings" lts={lts.filter((l) => l.id !== userId)} />}
           {isAdmin && <HolidaySettings holidays={holidays} today={todayInMaldives()} />}
           <AccountSettings

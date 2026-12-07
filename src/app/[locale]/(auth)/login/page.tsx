@@ -278,10 +278,10 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
         <LanguageSwitcher />
       </div>
 
-      <div className="w-full max-w-md bg-white p-8 sm:p-10 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-white/60">
+      <div className="home-in w-full max-w-md bg-white p-8 sm:p-10 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-white/60">
 
         <div className="text-center flex flex-col items-center mb-8">
-          <div className="p-3 bg-white rounded-full shadow-sm border border-gray-50 mb-4">
+          <div className="pop p-3 bg-white rounded-full shadow-sm border border-gray-50 mb-4">
             <Logo className="w-20 h-20 drop-shadow-sm" />
           </div>
           <p className="text-sm font-bold text-gray-500">{tDash('schoolName')}</p>
