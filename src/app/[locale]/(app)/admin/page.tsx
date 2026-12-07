@@ -70,7 +70,7 @@ export default async function AdminPage({
         else row.approvedWorking += b.otMinutes;
       }
       const st = staff.find((x) => x.id === id);
-      return { ...row, name: st?.name || st?.email || '', designation: st?.designation ?? '', avatarUrl: st?.avatarUrl ?? null, ltId: st?.ltId ?? null };
+      return { ...row, name: st?.name || st?.email || '', designation: st?.designation ?? '', avatarUrl: st?.avatarUrl ?? null, cardNo: st?.cardNo ?? '', ltId: st?.ltId ?? null };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 

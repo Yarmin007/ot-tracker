@@ -17,6 +17,8 @@ export type TotalRow = {
   name: string;
   designation: string;
   avatarUrl: string | null;
+  /** Record card number (shown when two people share a name). */
+  cardNo: string;
   /** Approved overtime, in minutes. */
   approvedWorking: number;
   approvedHoliday: number;
@@ -291,8 +293,10 @@ function TotalsTab({
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M9 5l7 7-7 7" />
     </svg>
   );
+  // Two people with the same name are told apart by their record card number.
+  const sameName = useMemo(() => new Set(totals.map((r) => r.name).filter((n, i, all) => n && all.indexOf(n) !== i)), [totals]);
   const sub = (r: TotalRow) =>
-    [r.designation, ltFilter === 'all' && ltOf(r) ? `${t('colLt')}: ${ltName(ltOf(r))}` : ''].filter(Boolean).join(' · ');
+    [sameName.has(r.name) && r.cardNo ? `#${r.cardNo}` : '', r.designation, ltFilter === 'all' && ltOf(r) ? `${t('colLt')}: ${ltName(ltOf(r))}` : ''].filter(Boolean).join(' · ');
   const waitingText = (n: number) =>
     n > 0 ? (
       <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 whitespace-nowrap">
@@ -389,7 +393,7 @@ function TotalsTab({
           </select>
         )}
         {ltReady && waitingByLt.some((g) => g.key !== 'none') && (
-          <div className="flex items-center gap-2 min-w-0 max-w-full overflow-x-auto py-0.5">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full py-0.5">
             <span className="text-xs font-semibold text-gray-500 whitespace-nowrap">{t('waitingWith')}</span>
             {waitingByLt.map(chip)}
           </div>
@@ -420,7 +424,10 @@ function TotalsTab({
                 <Link href={sheetHref(r)} onClick={markSheetOpenedFromApp} className="flex items-center gap-3 px-4 py-3 active:bg-gray-50">
                   <Avatar src={r.avatarUrl} name={r.name} className="w-9 h-9 text-xs shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-gray-900 truncate">{r.name}</p>
+                    <p className="font-semibold text-gray-900 truncate">
+                      {r.name}
+                      {sameName.has(r.name) && r.cardNo && <span className="ms-1.5 text-xs font-semibold text-gray-500">#{r.cardNo}</span>}
+                    </p>
                     {r.waiting > 0 ? (
                       <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-amber-700">
                         <Dot k="waiting" />

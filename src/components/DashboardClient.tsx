@@ -333,6 +333,7 @@ export function DashboardClient({
               <span dir="ltr" className="tabular-nums">{slip.start_time.slice(0, 5)}–{slip.end_time.slice(0, 5)}</span>
               {b.holiday && <span>· {t('holidayBadge')}</span>}
               {!otherSheet && slip.status !== 'Rejected' && !onSheet.has(slip) && <span>· {t('notOnSheet')}</span>}
+              {!b.otMinutes && <span>· {t('firstHoursNote')}</span>}
             </span>
           )}
           {tone !== 'plain' && otherSheet && <span className={`block text-xs font-semibold ${red ? 'text-white/75' : 'text-gray-500'}`}>{t(`months.${MONTH_KEYS[month]}`)}</span>}

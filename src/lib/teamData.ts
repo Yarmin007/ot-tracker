@@ -11,7 +11,7 @@ export const PAGE = 1000; // Supabase returns at most 1000 rows per request
 /** Entries sent to the supervisor and not checked yet (drafts aren't sent). */
 export const WAITING = 'status.eq.Pending';
 
-export type TeamMember = { id: string; name: string; designation: string; avatarUrl: string | null };
+export type TeamMember = { id: string; name: string; designation: string; avatarUrl: string | null; cardNo: string };
 
 /** The signed-in LT and the service-role client; sends anyone else away. */
 export async function requireLt(locale: string) {
@@ -26,13 +26,13 @@ export async function requireLt(locale: string) {
 /** The staff who have chosen this LT (or been put under them by the office). */
 export async function loadTeam(admin: SupabaseClient, ltId: string): Promise<TeamMember[]> {
   const [{ data, error }, hide] = await Promise.all([
-    admin.from('profiles').select('id, full_name, designation, avatar_url').eq('lt_id', ltId),
+    admin.from('profiles').select('id, full_name, designation, avatar_url, record_card_no').eq('lt_id', ltId),
     hiddenFor(admin, ltId),
   ]);
   if (error) return [];
   return (data ?? [])
     .filter((p) => p.id !== ltId && !hide.has(p.id))
-    .map((p) => ({ id: p.id, name: p.full_name?.trim() || '', designation: titleCase(p.designation), avatarUrl: p.avatar_url ?? null }))
+    .map((p) => ({ id: p.id, name: p.full_name?.trim() || '', designation: titleCase(p.designation), avatarUrl: p.avatar_url ?? null, cardNo: String(p.record_card_no ?? '').trim() }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

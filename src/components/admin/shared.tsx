@@ -15,6 +15,8 @@ export type StaffRow = {
   name: string;
   designation: string;
   avatarUrl: string | null;
+  /** Record card number (tells apart people with the same name). */
+  cardNo: string;
   slips: number;
   role: Role;
   /** Their LT (only set when that person really is an LT). */

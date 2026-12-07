@@ -29,6 +29,8 @@ export type TeamRow = {
   name: string;
   designation: string;
   avatarUrl: string | null;
+  /** Record card number (shown when two people share a name). */
+  cardNo: string;
   /** Entries waiting (any month). */
   waiting: number;
   /** Approved overtime in the chosen sheet month, in minutes. */
@@ -40,6 +42,9 @@ export type TeamRow = {
 const UNDO_MS = 6000;
 /** How long a decided entry takes to slide away. */
 const LEAVE_MS = 220;
+/** Entries shown per person, and checked entries shown, before "Show all". */
+const PER_PERSON = 3;
+const CHECKED_SHOWN = 5;
 
 /** Overtime as "3:30". */
 const hhmm = (minutes: number) => {
@@ -93,6 +98,10 @@ export function TeamReview({
   /** Entries sliding away (just before they're marked busy). */
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  // Long lists: a few entries per person until "Show all" is tapped.
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const [allChecked, setAllChecked] = useState(false);
+  const toggle = (id: string) => setOpened((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const [undo, setUndo] = useState<{ ids: string[]; decision: Decision; key: number } | null>(null);
   const leaveTimer = useRef(0);
 
@@ -108,6 +117,9 @@ export function TeamReview({
   // Waiting: oldest first, grouped by person. Checked: this sheet month, newest first.
   const waiting = entries.filter((e) => e.status === 'Pending' && !busy.has(e.id)).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
   const groups = team.map((m) => ({ m, list: waiting.filter((e) => e.userId === m.id) })).filter((g) => g.list.length);
+  // Two people with the same name are told apart by their record card number.
+  const sameName = new Set(team.map((m) => m.name).filter((n, i, all) => n && all.indexOf(n) !== i));
+  const tag = (m: { name: string; cardNo: string }) => (sameName.has(m.name) && m.cardNo ? `#${m.cardNo}` : '');
   const checked = entries
     .filter((e) => e.status !== 'Pending' && !busy.has(e.id))
     .sort((a, b) => b.date.localeCompare(a.date) || b.start.localeCompare(a.start));
@@ -189,6 +201,7 @@ export function TeamReview({
             {otherSheet && <span>{to(`months.${MONTH_KEYS[month]}`)} ·</span>}
             <span dir="ltr" className="tabular-nums">{e.start}–{e.end}</span>
             {e.holiday && <span>· {to('holidayBadge')}</span>}
+            {!e.otMinutes && <span>· {to('firstHoursNote')}</span>}
           </span>
         </span>
         <span dir="ltr" className={`shrink-0 text-base font-extrabold tabular-nums ${e.otMinutes ? 'text-gray-900' : 'text-gray-400'}`}>{hhmm(e.otMinutes)}</span>
@@ -252,8 +265,9 @@ export function TeamReview({
                     <Avatar src={m.avatarUrl} name={m.name} className="w-10 h-10 text-xs shrink-0" />
                     <div className="min-w-0 flex-1">
                       <p className="font-bold text-gray-900 truncate">{m.name}</p>
-                      <p className="text-xs text-gray-500 truncate">{[m.designation, ta('entriesShort', { n: list.length })].filter(Boolean).join(' · ')}</p>
+                      <p className="text-xs text-gray-500 truncate">{[tag(m), m.designation, ta('entriesShort', { n: list.length })].filter(Boolean).join(' · ')}</p>
                     </div>
+                    <span dir="ltr" className="shrink-0 font-extrabold tabular-nums text-gray-900">{hhmm(list.reduce((n, e) => n + e.otMinutes, 0))}</span>
                     {list.length > 1 && (
                       <button type="button" onClick={() => decide(list.map((e) => e.id), 'Approved')} className={`${btn} shrink-0 border border-green-200 bg-green-50 text-green-800 hover:bg-green-100`}>
                         <Icon d={ICON.check} className="w-4 h-4" width={2.6} />
@@ -262,7 +276,7 @@ export function TeamReview({
                     )}
                   </header>
                   <ul className="divide-y divide-gray-100">
-                    {list.map((e, i) => (
+                    {(opened.has(m.id) ? list : list.slice(0, PER_PERSON)).map((e, i) => (
                       <li key={e.id} className={`${rowClass(e.id)} px-4 py-3`} style={queue(i)}>
                         {row(e)}
                         <div className="mt-2.5 grid grid-cols-2 gap-2">
@@ -278,6 +292,11 @@ export function TeamReview({
                       </li>
                     ))}
                   </ul>
+                  {list.length > PER_PERSON && (
+                    <button type="button" onClick={() => toggle(m.id)} className="w-full border-t border-gray-100 px-4 py-2.5 text-sm font-bold text-[#991525] hover:bg-gray-50 cursor-pointer">
+                      {opened.has(m.id) ? t('showLess') : t('showAllN', { n: list.length })}
+                    </button>
+                  )}
                 </section>
               ))}
             </>
@@ -318,7 +337,7 @@ export function TeamReview({
                   <span className="shrink-0 text-sm text-gray-500 tabular-nums">{checked.length}</span>
                 </h2>
                 <ul className="divide-y divide-gray-100">
-                  {checked.map((e, i) => {
+                  {(allChecked ? checked : checked.slice(0, CHECKED_SHOWN)).map((e, i) => {
                     const m = person.get(e.userId);
                     const ok = e.status === 'Approved';
                     return (
@@ -340,6 +359,11 @@ export function TeamReview({
                     );
                   })}
                 </ul>
+                {checked.length > CHECKED_SHOWN && (
+                  <button type="button" onClick={() => setAllChecked((v) => !v)} className="w-full border-t border-gray-100 px-4 py-2.5 text-sm font-bold text-[#991525] hover:bg-gray-50 cursor-pointer">
+                    {allChecked ? t('showLess') : t('showAllN', { n: checked.length })}
+                  </button>
+                )}
               </section>
             )}
 
@@ -356,7 +380,7 @@ export function TeamReview({
                     <li key={r.id} className="row-in flex items-center gap-3 px-4 py-3" style={queue(i)}>
                       <Avatar src={r.avatarUrl} name={r.name} className="w-9 h-9 text-xs shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <p className="font-bold text-gray-900 truncate">{r.name || ta('noDetails')}</p>
+                        <p className="font-bold text-gray-900 truncate">{r.name || ta('noDetails')}{tag(r) && <span className="ms-1.5 text-xs font-semibold text-gray-500">{tag(r)}</span>}</p>
                         <p className="text-xs text-gray-500 truncate">
                           {r.waiting > 0 ? <span className="font-semibold text-amber-700">{ta('waitingEntries', { n: r.waiting })}</span> : r.designation}
                         </p>

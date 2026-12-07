@@ -34,9 +34,9 @@ export async function loadStaff(admin: SupabaseClient, { withCounts = false, vie
     if (data.users.length < PAGE) break;
   }
   // lt_id comes with the "profile LT" migration; work without it until that's run.
-  const withLt = await admin.from('profiles').select('id, full_name, designation, avatar_url, lt_id');
+  const withLt = await admin.from('profiles').select('id, full_name, designation, avatar_url, lt_id, record_card_no');
   const ltReady = !withLt.error;
-  const profiles: { id: string; full_name: string | null; designation: string | null; avatar_url: string | null; lt_id?: string | null }[] =
+  const profiles: { id: string; full_name: string | null; designation: string | null; avatar_url: string | null; lt_id?: string | null; record_card_no?: string | null }[] =
     (ltReady ? withLt.data : (await admin.from('profiles').select('id, full_name, designation, avatar_url')).data) ?? [];
   const { data: roles } = await admin.from('user_roles').select('user_id, role');
   const profileById = new Map(profiles.map((p) => [p.id, p]));
@@ -69,6 +69,7 @@ export async function loadStaff(admin: SupabaseClient, { withCounts = false, vie
         name: p?.full_name?.trim() || '',
         designation: titleCase(p?.designation),
         avatarUrl: p?.avatar_url ?? null,
+        cardNo: String(p?.record_card_no ?? '').trim(),
         office: isOffice(u.id),
         ltId: !isOffice(u.id) && p?.lt_id && roleById.get(p.lt_id) === 'lt' && !hidden(p.lt_id) ? p.lt_id : null,
         slips: slipCount.get(u.id) ?? 0,

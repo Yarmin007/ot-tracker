@@ -1,13 +1,16 @@
 "use client";
 
 import { useLocale, useTranslations } from 'next-intl';
-import { use, useEffect, useRef, useState } from 'react';
+import { authErrorKey } from '@/lib/authErrors';
+import { use, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { isSchoolEmail } from '@/lib/schoolEmail';
 import { useRouter } from 'next/navigation';
 import { Logo } from '@/components/Logo';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { InstallApp } from '@/components/InstallApp';
+
+const noop = () => () => {};
 
 /** Installed to the iPhone/iPad Home Screen (its cookies are separate from Safari's). */
 function isIosHomeScreenApp() {
@@ -34,6 +37,18 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // The page works only once its code has loaded: until then "Sign in" is
+  // greyed out, and anything typed (or filled in by the phone) is kept.
+  const ready = useSyncExternalStore(noop, () => true, () => false);
+  useEffect(() => {
+    const typed = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value ?? '';
+    const e = typed('email');
+    const p = typed('password');
+    // One-time copy of what the page already shows (typed or autofilled before the code loaded).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (e) setEmail((v) => v || e);
+    if (p) setPassword((v) => v || p);
+  }, []);
   // Errors passed back from the OAuth callback arrive as ?error=...
   const [error, setError] = useState<string | null>(
     callbackError === 'EmailConfirmed' ? null
@@ -93,7 +108,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
         const { error } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
         if (error) {
           setWaitingForGoogle(false);
-          setError(error.message);
+          setError(t(authErrorKey(error)));
           return;
         }
         router.replace(`/${locale}`);
@@ -131,7 +146,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
       options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/${locale}/onboarding` },
     });
     if (error) {
-      setError(error.message);
+      setError(t(authErrorKey(error)));
       setIsLoading(false);
       return;
     }
@@ -177,7 +192,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
       } else if (code === 'invalid_credentials' || /invalid login credentials/i.test(error.message)) {
         setError(t('invalidCredentials'));
       } else {
-        setError(error.message);
+        setError(t(authErrorKey(error)));
       }
       setIsLoading(false);
     } else {
@@ -196,7 +211,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
     });
     setIsLoading(false);
     if (error) {
-      setError(error.message);
+      setError(t(authErrorKey(error)));
       return;
     }
     setError(null);
@@ -227,7 +242,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
     });
 
     if (error) {
-      setError(error.message);
+      setError(t(authErrorKey(error)));
       setIsGoogleLoading(false);
     }
   };
@@ -247,7 +262,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
     });
 
     if (error) {
-      setError(error.message);
+      setError(t(authErrorKey(error)));
     } else {
       setMessage(t('resetSent'));
     }
@@ -337,7 +352,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
 
           <button
             type="submit"
-            disabled={busy}
+            disabled={busy || !ready}
             className="w-full flex justify-center py-3.5 px-4 border border-transparent rounded-xl shadow-md text-sm font-extrabold text-white bg-[#991525] hover:bg-[#7a111e] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#991525] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {isLoading ? (signingUp ? t('creating') : t('signingIn')) : signingUp ? t('createAccount') : t('signIn')}
