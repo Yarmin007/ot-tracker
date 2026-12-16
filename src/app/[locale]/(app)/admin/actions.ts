@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getRole, missingLtColumn, type Role } from '@/lib/roles';
-import { isFriday } from '@/lib/ot';
+import { getPeriodRange, isFriday, isValidPeriodId, todayInMaldives } from '@/lib/ot';
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -131,6 +131,25 @@ export async function setLt(targetId: string, ltId: string | null): Promise<Resu
   }
   const { error } = await admin.from('profiles').update({ lt_id: ltId }).eq('id', targetId);
   if (error) return { ok: false, error: missingLtColumn(error) ? 'noLtColumn' : error.message };
+  refresh();
+  return { ok: true };
+}
+
+/**
+ * Approve a whole sheet (16th – 15th) for everyone: from then on staff can't
+ * add, change or send entries dated on it. `lock: false` undoes it.
+ */
+export async function setSheetApproved(periodId: string, lock: boolean): Promise<Result> {
+  const ctx = await asAdmin();
+  if ('error' in ctx) return { ok: false, error: ctx.error! };
+  if (!isValidPeriodId(periodId)) return { ok: false, error: 'invalid' };
+  // A sheet that hasn't started yet can't be approved.
+  if (lock && getPeriodRange(periodId).start > todayInMaldives()) return { ok: false, error: 'invalid' };
+  const { admin, userId } = ctx;
+  const { error } = lock
+    ? await admin.from('sheet_locks').upsert({ period_id: periodId, locked_by: userId, locked_at: new Date().toISOString() })
+    : await admin.from('sheet_locks').delete().eq('period_id', periodId);
+  if (error) return { ok: false, error: /sheet_locks/.test(error.message) ? 'runSql' : error.message };
   refresh();
   return { ok: true };
 }

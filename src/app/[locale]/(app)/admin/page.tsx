@@ -2,6 +2,7 @@ import { getHolidays } from '@/lib/roles';
 import { breakdownAll, getPeriodId, getPeriodRange, isValidPeriodId, todayInMaldives } from '@/lib/ot';
 import { PAGE, loadStaff, requireAdmin } from '@/lib/adminData';
 import { AdminDashboard, type TotalRow } from '@/components/admin/AdminDashboard';
+import { getSheetLocks } from '@/lib/sheetLocks';
 
 type SlipRow = {
   id: string;
@@ -26,7 +27,7 @@ export default async function AdminPage({
   const { admin, myId } = await requireAdmin(locale);
   const currentPeriod = getPeriodId(todayInMaldives());
   const period = isValidPeriodId(periodParam) ? periodParam : currentPeriod;
-  const [{ staff, ltReady, isOffice, hidden }, holidays] = await Promise.all([loadStaff(admin, { viewerId: myId }), getHolidays(admin)]);
+  const [{ staff, ltReady, isOffice, hidden }, holidays, locks] = await Promise.all([loadStaff(admin, { viewerId: myId }), getHolidays(admin), getSheetLocks(admin)]);
 
   const { start, end } = getPeriodRange(period);
   // The office account isn't a person: its entries (if any) don't count. Nor do test accounts (for real staff).
@@ -49,6 +50,9 @@ export default async function AdminPage({
     }
   })();
   await loading;
+
+  // Saved but never sent to a supervisor (they don't count until they're sent and approved).
+  const notSent = slips.filter((s) => s.status === 'Draft').length;
 
   // Approved overtime per person for the chosen sheet month, and how many of
   // their entries are still waiting for the LT. Each day's first 2 hours (6 on
@@ -85,6 +89,8 @@ export default async function AdminPage({
         currentPeriod={currentPeriod}
         holidays={holidays}
         today={todayInMaldives()}
+        lockedAt={locks.find((l) => l.periodId === period)?.lockedAt ?? null}
+        notSent={notSent}
         firstName={(staff.find((x) => x.id === myId && !x.office)?.name ?? '').split(/\s+/)[0]}
       />
     </main>

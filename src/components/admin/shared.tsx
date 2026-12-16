@@ -45,7 +45,7 @@ export function useSave() {
     setError(null);
     startTransition(async () => {
       const r = await fn();
-      if (!r.ok) setError(r.error === 'lastAdmin' ? t('lastAdmin') : r.error === 'noLtColumn' ? t('ltRunSql') : t('saveFailed'));
+      if (!r.ok) setError(r.error === 'lastAdmin' ? t('lastAdmin') : r.error === 'noLtColumn' ? t('ltRunSql') : r.error === 'runSql' ? t('sheetRunSql') : t('saveFailed'));
       router.refresh();
       setBusy(null);
     });

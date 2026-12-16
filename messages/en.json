@@ -206,13 +206,14 @@
     "ofTotal": "of {total}",
     "sentTo": "Sent to {name}",
     "sent": "Sent",
-    "sheetClosedDate": "That date is on a sheet that has closed. Entries can only be added to the current sheet.",
+    "sheetClosedDate": "The office has already approved the sheet for that date, so entries can’t be added to it.",
     "saveFailedRetry": "Couldn’t save. Please try again.",
-    "closedSheetTitle": "Closed sheet",
-    "closedSheetNote": "These sheets have closed, so these entries can’t be sent or changed any more. You can delete them.",
-    "closedEntryNote": "This sheet has closed, so this entry can’t be sent or changed any more. You can delete it.",
-    "closedApprovedNote": "This sheet has closed and this entry is approved, so it can’t be changed.",
-    "firstHoursNote": "not overtime (first hours)"
+    "closedSheetTitle": "Approved sheet",
+    "closedSheetNote": "The office has approved these sheets, so these entries can’t be sent or changed any more. You can delete them.",
+    "closedEntryNote": "The office has approved this sheet, so this entry can’t be sent or changed any more. You can delete it.",
+    "closedApprovedNote": "This entry is approved, so it can’t be changed.",
+    "firstHoursNote": "not overtime (first hours)",
+    "approvedEntryTitle": "Approved entry"
   },
   "History": {
     "title": "Sheet history",
@@ -419,7 +420,18 @@
     "staffTitle": "Staff",
     "filterLts": "Supervisors",
     "filterAdmins": "Admins",
-    "approvedThisSheet": "Approved this sheet"
+    "approvedThisSheet": "Approved this sheet",
+    "cancel": "Cancel",
+    "sheetOpenTitle": "This sheet is open",
+    "sheetOpenNote": "Staff can still add and change entries on it. Approve it once it’s handed in, so nothing changes after.",
+    "sheetApprove": "Approve sheet",
+    "sheetConfirm": "Approve the sheet {sheet}? Staff won’t be able to add, change or send entries on it.",
+    "sheetStillWaiting": "{n, plural, one {# entry is} other {# entries are}} still waiting for supervisors. Supervisors can still check them.",
+    "sheetNotSent": "{n, plural, one {# entry was} other {# entries were}} saved but never sent. They won’t count.",
+    "sheetApprovedOn": "Sheet approved · {date}",
+    "sheetApprovedNote": "Staff can’t add, change or send entries on this sheet.",
+    "sheetUndo": "Undo",
+    "sheetRunSql": "Approving sheets needs a small database update first (supabase/migrations/20261216000000_sheet_approval.sql)."
   },
   "Holidays": {
     "title": "School holidays",

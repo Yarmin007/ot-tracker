@@ -10,7 +10,8 @@ import { Duration } from '@/components/Duration';
 import { HelloHeader } from '@/components/HelloHeader';
 import { useCountUp } from '@/lib/useCountUp';
 import { markSheetOpenedFromApp } from '@/lib/sheetNav';
-import { AdminSubnav, Face, panel, selectCls, type StaffRow } from '@/components/admin/shared';
+import { AdminSubnav, ErrorNote, Face, panel, selectCls, useSave, type StaffRow } from '@/components/admin/shared';
+import { setSheetApproved } from '@/app/[locale]/(app)/admin/actions';
 
 export type TotalRow = {
   id: string;
@@ -65,6 +66,8 @@ export function AdminDashboard({
   holidays,
   today,
   firstName,
+  lockedAt,
+  notSent,
 }: {
   locale: string;
   /** False until the "profile LT" database update has been run. */
@@ -77,6 +80,10 @@ export function AdminDashboard({
   today: string;
   /** The signed-in admin's first name (empty for the office account). */
   firstName: string;
+  /** When the office approved the shown sheet (null: not approved, staff can still add). */
+  lockedAt: string | null;
+  /** Entries on the shown sheet that were saved but never sent. */
+  notSent: number;
 }) {
   const t = useTranslations('Admin');
   const to = useTranslations('Overtime');
@@ -196,10 +203,103 @@ export function AdminDashboard({
         </Link>
       </div>
 
-      <div key={`t-${period}`} className="home-in" style={queue(3)}>
+      {getPeriodRange(period).start <= today && (
+        <SheetApproval key={`a-${period}`} period={period} label={labelOf(period)} lockedAt={lockedAt} waiting={waitingAll} notSent={notSent} locale={locale} style={queue(3)} />
+      )}
+
+      <div key={`t-${period}`} className="home-in" style={queue(4)}>
         <TotalsTab totals={totals} period={period} locale={locale} lts={lts} ltReady={ltReady} />
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Approving the whole sheet: staff can't add or change anything on it after.
+
+function SheetApproval({
+  period,
+  label,
+  lockedAt,
+  waiting,
+  notSent,
+  locale,
+  style,
+}: {
+  period: string;
+  label: string;
+  lockedAt: string | null;
+  waiting: number;
+  notSent: number;
+  locale: string;
+  style: React.CSSProperties;
+}) {
+  const t = useTranslations('Admin');
+  const { busy, error, save } = useSave();
+  const [asking, setAsking] = useState(false);
+  const lockIcon = (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+  );
+  const btn = 'shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold transition active:scale-[0.98] cursor-pointer disabled:opacity-50';
+  const when = lockedAt
+    ? new Intl.DateTimeFormat(locale === 'dv' ? 'dv-MV' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'Indian/Maldives' }).format(new Date(lockedAt))
+    : '';
+
+  if (lockedAt) {
+    return (
+      <section className="home-in space-y-2" style={style}>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-green-200 bg-green-50 px-4 py-3">
+          <span className="pop w-10 h-10 shrink-0 rounded-full bg-green-600 text-white flex items-center justify-center">{lockIcon}</span>
+          <div className="min-w-0 flex-1">
+            <p className="font-extrabold text-green-900">{t('sheetApprovedOn', { date: when })}</p>
+            <p className="text-sm text-green-800/80">{t('sheetApprovedNote')}</p>
+          </div>
+          <button type="button" disabled={!!busy} onClick={() => save('undo', () => setSheetApproved(period, false))} className={`${btn} border border-green-300 bg-white text-green-800 hover:bg-green-100`}>
+            {t('sheetUndo')}
+          </button>
+        </div>
+        <ErrorNote text={error} />
+      </section>
+    );
+  }
+
+  return (
+    <section className="home-in space-y-2" style={style}>
+      <div className={`${panel} px-4 py-3`}>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <span className="w-10 h-10 shrink-0 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center">{lockIcon}</span>
+          <div className="min-w-0 flex-1">
+            <p className="font-extrabold text-gray-900">{t('sheetOpenTitle')}</p>
+            <p className="text-sm text-gray-500">{t('sheetOpenNote')}</p>
+          </div>
+          {!asking && (
+            <button type="button" onClick={() => setAsking(true)} className={`${btn} bg-[#991525] text-white hover:bg-[#7d1120]`}>
+              {t('sheetApprove')}
+            </button>
+          )}
+        </div>
+        {asking && (
+          <div className="row-in mt-3 rounded-xl bg-gray-50 border border-gray-200 p-3 space-y-3">
+            <p className="text-sm font-bold text-gray-900">{t('sheetConfirm', { sheet: label })}</p>
+            {(waiting > 0 || notSent > 0) && (
+              <ul className="text-sm text-amber-800 space-y-1">
+                {waiting > 0 && <li>• {t('sheetStillWaiting', { n: waiting })}</li>}
+                {notSent > 0 && <li>• {t('sheetNotSent', { n: notSent })}</li>}
+              </ul>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={!!busy} onClick={() => save('lock', () => setSheetApproved(period, true))} className={`${btn} bg-[#991525] text-white hover:bg-[#7d1120]`}>
+                {t('sheetApprove')}
+              </button>
+              <button type="button" disabled={!!busy} onClick={() => setAsking(false)} className={`${btn} border border-gray-200 bg-white text-gray-700 hover:bg-gray-100`}>
+                {t('cancel')}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+      <ErrorNote text={error} />
+    </section>
   );
 }
 

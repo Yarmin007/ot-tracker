@@ -6,6 +6,7 @@ import { fetchAllSlips } from '@/lib/slips';
 import { getHolidays } from '@/lib/roles';
 import { getViewer } from '@/lib/viewer';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { getLockedPeriods } from '@/lib/sheetLocks';
 
 export default async function DashboardPage({
   params,
@@ -24,7 +25,12 @@ export default async function DashboardPage({
 
   // One query for all slips; switching periods and the add/edit windows are
   // handled in the browser, so they need no further round trips.
-  const [slips, holidays, { firstName, supervisor }] = await Promise.all([fetchAllSlips<DashboardSlip>(supabase, userId), getHolidays(supabase), getPeople(supabase, userId)]);
+  const [slips, holidays, { firstName, supervisor }, lockedPeriods] = await Promise.all([
+    fetchAllSlips<DashboardSlip>(supabase, userId),
+    getHolidays(supabase),
+    getPeople(supabase, userId),
+    getLockedPeriods(supabase),
+  ]);
 
   return (
     <main className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
@@ -36,6 +42,7 @@ export default async function DashboardPage({
           holidays={holidays}
           supervisor={supervisor}
           firstName={firstName}
+          lockedPeriods={lockedPeriods}
         />
     </main>
   );

@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { findOverlap, getPeriodId, isClosedDate, isFriday, openFrom, shortTime, slipBreakdown, todayInMaldives } from '@/lib/ot';
+import { findOverlap, getPeriodId, isFriday, shortTime, slipBreakdown, todayInMaldives } from '@/lib/ot';
+import { getLockedPeriods, onLockedSheet } from '@/lib/sheetLocks';
 
 export type SlipActionResult =
   | { ok: true; periodId: string; holidayNotSaved?: boolean }
@@ -42,8 +43,6 @@ function readSlipForm(formData: FormData) {
   }
   if (start.slice(0, 5) === end.slice(0, 5)) return { error: 'sameTimes' as const };
   if (date > todayInMaldives()) return { error: 'invalid' as const };
-  // Sheets that have closed (handed in on the 15th) can't get new entries.
-  if (isClosedDate(date)) return { error: 'closed' as const };
 
   const { durationMinutes } = slipBreakdown({ date, start_time: start, end_time: end, is_holiday: isHoliday });
   return {
@@ -110,6 +109,8 @@ export async function createSlip(formData: FormData): Promise<SlipActionResult> 
   if (!userId) redirect('/');
   const parsed = readSlipForm(formData);
   if ('error' in parsed) return { ok: false, error: parsed.error! };
+  // Sheets the office has approved can't get new entries.
+  if (onLockedSheet(parsed.row.date, await getLockedPeriods(supabase))) return { ok: false, error: 'sheetLocked' };
   await applySchoolHoliday(supabase, parsed.row);
 
   const clash = await overlapError(supabase, userId, parsed.row);
@@ -138,10 +139,12 @@ export async function updateSlip(formData: FormData): Promise<SlipActionResult> 
   await applySchoolHoliday(supabase, parsed.row);
 
   const row = parsed.row;
-  // An entry on a closed sheet is kept as it is.
-  const { data: old } = await supabase.from('overtime_slips').select('date').eq('id', slipId).eq('user_id', userId).maybeSingle();
+  // Approved entries, and entries on (or moved onto) a sheet the office has approved, are kept as they are.
+  const { data: old } = await supabase.from('overtime_slips').select('date, status').eq('id', slipId).eq('user_id', userId).maybeSingle();
   if (!old) return { ok: false, error: 'invalid' };
-  if (isClosedDate(old.date)) return { ok: false, error: 'closed' };
+  if (old.status === 'Approved') return { ok: false, error: 'approved' };
+  const locked = await getLockedPeriods(supabase);
+  if (onLockedSheet(old.date, locked) || onLockedSheet(row.date, locked)) return { ok: false, error: 'sheetLocked' };
   const clash = await overlapError(supabase, userId, row, slipId);
   if (clash) return clash;
 
@@ -172,7 +175,7 @@ export async function deleteSlip(slipId: string): Promise<{ ok: true } | { ok: f
 }
 
 /**
- * Send all your drafts (on open sheets) to your supervisor. Needs a supervisor chosen in
+ * Send all your drafts (except on sheets the office has approved) to your supervisor. Needs a supervisor chosen in
  * Settings. Written with the server key, only for the caller's own drafts.
  */
 export async function sendForApproval(): Promise<{ ok: true; sent: number } | { ok: false; error: string }> {
@@ -182,17 +185,25 @@ export async function sendForApproval(): Promise<{ ok: true; sent: number } | { 
   if (!me?.lt_id) return { ok: false, error: 'noSupervisor' };
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: 'noServiceKey' };
-  const { data, error } = await admin
-    .from('overtime_slips')
-    .update({ status: 'Pending', approved_by: null, approved_at: null })
-    .eq('user_id', userId)
-    .eq('status', 'Draft')
-    // Only open sheets: entries on a closed sheet can't be sent any more.
-    .gte('date', openFrom())
-    .select('id');
-  if (error) return { ok: false, error: error.message };
+  // Not on sheets the office has approved: those can't be sent any more.
+  const locked = await getLockedPeriods(supabase);
+  const { data: drafts, error: readError } = await admin.from('overtime_slips').select('id, date').eq('user_id', userId).eq('status', 'Draft');
+  if (readError) return { ok: false, error: readError.message };
+  const ids = (drafts ?? []).filter((d) => !onLockedSheet(d.date, locked)).map((d) => d.id as string);
+  let sent = 0;
+  for (let i = 0; i < ids.length; i += 150) {
+    const { data, error } = await admin
+      .from('overtime_slips')
+      .update({ status: 'Pending', approved_by: null, approved_at: null })
+      .in('id', ids.slice(i, i + 150))
+      .eq('user_id', userId)
+      .eq('status', 'Draft')
+      .select('id');
+    if (error) return { ok: false, error: error.message };
+    sent += data?.length ?? 0;
+  }
   revalidatePath('/[locale]', 'layout');
-  return { ok: true, sent: data?.length ?? 0 };
+  return { ok: true, sent };
 }
 
 export async function signOut(formData: FormData) {

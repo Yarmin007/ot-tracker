@@ -16,7 +16,6 @@ import {
   MONTH_KEYS,
   getPeriodId,
   getPeriodRange,
-  isClosedDate,
   isValidPeriodId,
   otTotals,
   parseDateOnly,
@@ -63,6 +62,7 @@ export function DashboardClient({
   holidays = [],
   supervisor = null,
   firstName = '',
+  lockedPeriods = [],
 }: {
   locale: string;
   slips: DashboardSlip[];
@@ -70,6 +70,8 @@ export function DashboardClient({
   supervisor?: { name: string } | null;
   /** For the greeting. */
   firstName?: string;
+  /** Sheets the office has approved (e.g. "2026-12"): nothing on them can be added, changed or sent. */
+  lockedPeriods?: string[];
   currentPeriodId: string;
   /** School holidays set by the admin. */
   holidays?: { date: string; name: string }[];
@@ -277,11 +279,13 @@ export function DashboardClient({
   };
 
   // To do (any month): entries sent back, and entries not sent yet.
-  // Entries on sheets that have closed (handed in on the 15th) are kept as they are.
-  const closed = (s: DashboardSlip) => isClosedDate(s.date, today || undefined);
+  // Entries on sheets the office has approved are kept as they are.
+  const closed = (s: DashboardSlip) => lockedPeriods.includes(getPeriodId(s.date));
+  // Approved by the supervisor, or on an approved sheet: can be looked at, not changed.
+  const readOnly = (s: DashboardSlip) => closed(s) || statusOf(s.status) === 'Approved';
   const rejected = slips.filter((s) => statusOf(s.status) === 'Rejected' && !closed(s));
   const draftList = slips.filter((s) => statusOf(s.status) === 'Draft' && !closed(s));
-  // Never sent or sent back, on a closed sheet: can only be deleted now.
+  // Never sent or sent back, on an approved sheet: can only be deleted now.
   const stuck = slips.filter((s) => (statusOf(s.status) === 'Draft' || statusOf(s.status) === 'Rejected') && closed(s));
   // This sheet: waiting for the supervisor, and approved.
   const waiting = activeSlips.filter((s) => statusOf(s.status) === 'Pending');
@@ -611,7 +615,7 @@ export function DashboardClient({
         <ModalShell sheet onClose={() => closeModal()} title={slipToEdit ? t('editTitle') : t('addTitle')} className="sm:max-w-lg">
           <div className="shrink-0 px-5 pt-3 pb-3 border-b border-gray-100 flex items-center justify-between">
             <div className="absolute top-2 inset-x-0 flex justify-center sm:hidden" aria-hidden="true"><span className="w-10 h-1.5 rounded-full bg-gray-300" /></div>
-            <h3 className="font-extrabold text-gray-900 text-xl pt-2 sm:pt-0 flex-1">{slipToEdit ? (closed(slipToEdit) ? t('closedSheetTitle') : t('editTitle')) : t('addTitle')}</h3>
+            <h3 className="font-extrabold text-gray-900 text-xl pt-2 sm:pt-0 flex-1">{slipToEdit ? (closed(slipToEdit) ? t('closedSheetTitle') : readOnly(slipToEdit) ? t('approvedEntryTitle') : t('editTitle')) : t('addTitle')}</h3>
             {/* Approved entries are part of the pay record: they can't be deleted. */}
             {slipToEdit && statusOf(slipToEdit.status) !== 'Approved' && (
               <span className="mt-1 sm:mt-0">
@@ -622,7 +626,7 @@ export function DashboardClient({
               {closeIcon}
             </button>
           </div>
-          {slipToEdit && closed(slipToEdit) ? (
+          {slipToEdit && readOnly(slipToEdit) ? (
             <div className="p-5 space-y-4">
               <div className="flex items-start gap-3 rounded-xl bg-gray-50 border border-gray-200 p-4">
                 <svg className="w-5 h-5 shrink-0 mt-0.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
@@ -649,6 +653,7 @@ export function DashboardClient({
             defaultTimes={defaultTimes}
             otherSlips={slips}
             holidays={holidays}
+            lockedPeriods={lockedPeriods}
           />
           )}
         </ModalShell>

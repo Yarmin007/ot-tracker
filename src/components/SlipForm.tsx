@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { DAY_KEYS, baseMinutesFor, baseUsedBefore, durationWords, findOverlap, isFriday, isSaturday, openFrom, parseDateOnly, shortTime, slipBreakdown, type SlipTimes } from '@/lib/ot';
+import { DAY_KEYS, baseMinutesFor, baseUsedBefore, durationWords, findOverlap, isFriday, isSaturday, getPeriodId, parseDateOnly, shortTime, slipBreakdown, type SlipTimes } from '@/lib/ot';
 import type { SlipActionResult } from '@/app/[locale]/(app)/dashboard/actions';
 import { useDurationWords } from '@/components/Duration';
 import { DateField, TimeField } from '@/components/DateTimeFields';
@@ -50,6 +50,7 @@ export function SlipForm({
   defaultTimes,
   otherSlips = [],
   holidays = [],
+  lockedPeriods = [],
 }: {
   slip?: EditableSlip;
   action: (formData: FormData) => Promise<SlipActionResult>;
@@ -60,6 +61,8 @@ export function SlipForm({
   otherSlips?: (SlipTimes & { id?: string })[];
   /** School holidays set by the admin: entries on these days are holiday overtime. */
   holidays?: { date: string; name: string }[];
+  /** Sheets the office has approved: no entries can go on them. */
+  lockedPeriods?: string[];
 }) {
   const t = useTranslations('Overtime');
   const words = useDurationWords();
@@ -114,15 +117,15 @@ export function SlipForm({
   // Holidays: every Friday, plus the days on the office's holiday list.
   const holiday = friday || !!schoolHoliday;
   const today = daysAgo(0);
-  // Earlier sheets have closed (handed in on the 15th): no entries before this day.
-  const firstOpen = openFrom(today);
-  // Quick date buttons: today and the 3 days before it (on open sheets).
+  // Sheets the office has approved take no entries.
+  const lockedDate = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && lockedPeriods.includes(getPeriodId(d));
+  // Quick date buttons: today and the 3 days before it (not on approved sheets).
   const quickDates = [0, 1, 2, 3]
     .map((n) => {
       const d = daysAgo(n);
       return { date: d, label: n === 0 ? t('today') : n === 1 ? t('yesterday') : t(`days.${DAY_KEYS[parseDateOnly(d).weekday]}`) };
     })
-    .filter((q) => q.date >= firstOpen);
+    .filter((q) => !lockedDate(q.date));
   const b = start && end && start !== end
     ? slipBreakdown(
         { date: validDate ? date : '2000-01-03', start_time: start, end_time: end, is_holiday: holiday },
@@ -144,7 +147,7 @@ export function SlipForm({
       setError(t('invalidDate'));
       return;
     }
-    if (date < firstOpen) {
+    if (lockedDate(date)) {
       setError(t('sheetClosedDate'));
       return;
     }
@@ -176,7 +179,8 @@ export function SlipForm({
         result.error === 'sameTimes' ? t('invalidTimes')
         : result.error === 'invalid' ? t('invalidForm')
         : result.error === 'overlap' && result.overlap ? overlapText(result.overlap)
-        : result.error === 'closed' ? t('sheetClosedDate')
+        : result.error === 'sheetLocked' ? t('sheetClosedDate')
+        : result.error === 'approved' ? t('closedApprovedNote')
         : t('saveFailedRetry'),
       );
       return;
@@ -209,7 +213,7 @@ export function SlipForm({
             ))}
           </div>
           <div className="flex items-center gap-3">
-            <DateField id="slip-date" name="date" value={date} min={firstOpen} max={today} pickLabel={t('pickDate')} onChange={setDate} />
+            <DateField id="slip-date" name="date" value={date} max={today} pickLabel={t('pickDate')} onChange={setDate} />
             {validDate && (
               <span className={`shrink-0 text-sm font-bold px-3 py-1.5 rounded-full ${holiday ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-700'}`}>
                 {t(`days.${DAY_KEYS[parseDateOnly(date).weekday]}`)}
@@ -255,10 +259,10 @@ export function SlipForm({
             </div>
           )}
 
-          {validDate && date < firstOpen && (
+          {lockedDate(date) && (
             <p role="alert" className="mt-3 p-3 rounded-xl bg-red-50 border border-red-100 text-sm text-red-700 font-medium">{t('sheetClosedDate')}</p>
           )}
-          {clash && !(validDate && date < firstOpen) && (
+          {clash && !lockedDate(date) && (
             <p role="alert" className="mt-3 p-3 rounded-xl bg-red-50 border border-red-100 text-sm text-red-700 font-medium">
               {overlapText({ date: clash.date, start: shortTime(clash.start_time), end: shortTime(clash.end_time) })}
             </p>
